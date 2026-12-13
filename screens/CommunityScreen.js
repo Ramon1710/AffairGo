@@ -322,7 +322,7 @@ const CommunityScreen = () => {
 
     const canUseCachedRooms = communityOverviewCache.uid === currentUser?.id && communityOverviewCache.rooms.length > 0;
     if (canUseCachedRooms) {
-      setRooms(communityOverviewCache.rooms);
+      setRooms(communityOverviewCache.rooms.map((room) => normalizeCommunityRoom(room, room.id)));
       setRoomsLoaded(true);
     } else {
       setRoomsLoaded(false);
@@ -783,7 +783,7 @@ const CommunityScreen = () => {
             <StatusPill label={getCommunityRoomTypeLabel(room.type)} tone={prominent ? 'info' : 'default'} style={styles.roomTopPill} />
             {roomUnreadCount ? <StatusPill label={getCommunityRoomUnreadLabel(room, readEntry)} tone="info" style={styles.roomTopPill} /> : null}
           </View>
-          <Text style={styles.roomTitle} numberOfLines={2}>{room.name}</Text>
+          <Text style={styles.roomTitle} numberOfLines={2}>{room.displayName}</Text>
           <Text style={styles.roomMeta} numberOfLines={1}>{room.region ? `${getCommunityRoomTypeLabel(room.type)} • ${room.region}` : getCommunityRoomTypeLabel(room.type)}</Text>
           <Text style={styles.roomDescription} numberOfLines={3}>{room.description}</Text>
           <View style={styles.roomStatsRow}>
@@ -824,7 +824,7 @@ const CommunityScreen = () => {
             <StatusPill label="Event" tone="info" style={styles.roomTopPill} />
             {roomUnreadCount ? <StatusPill label={getCommunityRoomUnreadLabel(room, readEntry)} tone="info" style={styles.roomTopPill} /> : null}
           </View>
-          <Text style={styles.roomTitle} numberOfLines={2}>{room.eventTitle || room.name}</Text>
+          <Text style={styles.roomTitle} numberOfLines={2}>{room.displayName}</Text>
           <Text style={styles.roomMeta} numberOfLines={1}>{formatCommunityEventDateLabel(room)}{room.eventCity ? ` • ${room.eventCity}` : ''}</Text>
           <Text style={styles.roomDescription} numberOfLines={3}>Event-Chat öffnen</Text>
           <View style={styles.roomStatsRow}>
@@ -956,7 +956,7 @@ const CommunityScreen = () => {
             <GlassCard style={styles.lastVisitedCard}>
               <Text style={styles.lastVisitedEyebrow}>Zuletzt besucht</Text>
               <Pressable onPress={() => openRoom(lastVisitedRoom.id)}>
-                <Text style={styles.lastVisitedTitle}>{lastVisitedRoom.name}</Text>
+                <Text style={styles.lastVisitedTitle}>{lastVisitedRoom.displayName}</Text>
                 <Text style={styles.lastVisitedMeta}>{getCommunityRoomUnreadLabel(lastVisitedRoom, readMap[lastVisitedRoom.id] || null)}</Text>
               </Pressable>
               <AccentButton label="Weiterlesen" variant="secondary" onPress={() => openRoom(lastVisitedRoom.id)} style={styles.lastVisitedAction} />

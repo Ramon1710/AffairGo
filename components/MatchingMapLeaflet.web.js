@@ -1,7 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useState } from 'react';
-import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import { Image, Text, View } from 'react-native';
 import { affairGoTheme } from '../constants/affairGoTheme';
 import { getMapTileAttribution, getStadiaTileUrl, hasConfiguredMapApiKey } from '../constants/mapProvider';
@@ -11,25 +11,6 @@ const STATUS_CONFIG = {
   vacation: { label: 'Urlaub', color: '#2aa6a4', glyph: 'U' },
   business: { label: 'Dienstreise', color: '#3a6ee8', glyph: 'D' },
   event: { label: 'Event', color: '#d4a019', glyph: 'E' },
-};
-
-const getMapZoom = (radiusKm) => {
-  if (radiusKm <= 5) {
-    return 13;
-  }
-  if (radiusKm <= 10) {
-    return 12;
-  }
-  if (radiusKm <= 20) {
-    return 11;
-  }
-  if (radiusKm <= 50) {
-    return 10;
-  }
-  if (radiusKm <= 100) {
-    return 9;
-  }
-  return 8;
 };
 
 const escapeHtml = (value = '') => String(value)
@@ -105,12 +86,12 @@ const PopupText = ({ children, strong = false }) => (
   </Text>
 );
 
-const MatchingMapLeaflet = ({ center, radiusKm, profiles, events, onProfilePress }) => {
+const MatchingMapLeaflet = ({ center, profiles, events, onProfilePress }) => {
   const hasApiKey = hasConfiguredMapApiKey();
   const tileUrl = getStadiaTileUrl();
-  const zoom = getMapZoom(radiusKm);
+  const zoom = 9;
   const [isClientReady, setIsClientReady] = useState(false);
-  const profileMarkers = useMemo(() => (profiles || []).filter((item) => Number.isFinite(Number(item.latitude)) && Number.isFinite(Number(item.longitude))), [profiles]);
+  const profileMarkers = useMemo(() => (profiles || []).filter((item) => Number.isFinite(item.latitude) && Number.isFinite(item.longitude)), [profiles]);
   const eventMarkers = useMemo(() => (events || []).filter((item) => Number.isFinite(Number(item.latitude)) && Number.isFinite(Number(item.longitude))), [events]);
   const hasValidCenter = Number.isFinite(Number(center?.latitude)) && Number.isFinite(Number(center?.longitude));
 
@@ -145,11 +126,6 @@ const MatchingMapLeaflet = ({ center, radiusKm, profiles, events, onProfilePress
       <MapContainer center={[center.latitude, center.longitude]} zoom={zoom} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
         <MapViewportController center={center} zoom={zoom} />
         <TileLayer attribution={getMapTileAttribution()} url={tileUrl} />
-        <Circle
-          center={[center.latitude, center.longitude]}
-          radius={radiusKm * 1000}
-          pathOptions={{ color: '#e86d5c', fillColor: '#e86d5c', fillOpacity: 0.08 }}
-        />
         <Marker position={[center.latitude, center.longitude]} icon={L.divIcon({
           className: 'affairgo-self-marker',
           html: '<div style="display:flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:999px;background:#e86d5c;border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,0.18);"></div>',
@@ -173,8 +149,6 @@ const MatchingMapLeaflet = ({ center, radiusKm, profiles, events, onProfilePress
                 <PopupProfileImage uri={profile.profileImageUri} label={profile.nickname || 'Profilbild'} />
                 <PopupText strong>{profile.nickname || 'Unbekannt'}</PopupText>
                 <PopupText>{profile.age ? `${profile.age} Jahre` : 'Alter unbekannt'}</PopupText>
-                <PopupText>{profile.commonPreferenceCount ?? profile.matchEligibility?.commonPreferenceCount ?? 0} gemeinsame Vorlieben</PopupText>
-                <PopupText>Entfernung: {profile.distanceKm ?? '-'} km</PopupText>
                 <PopupText>Status: {(STATUS_CONFIG[profile.status] || STATUS_CONFIG.active).label}</PopupText>
               </View>
             </Popup>

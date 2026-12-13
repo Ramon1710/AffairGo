@@ -15,7 +15,6 @@ const PROFILE_COMPLETION_FIELDS = Object.freeze([
   { key: 'firstName', label: 'Vorname', isComplete: (profile) => Boolean(pickFirstNonEmptyString(profile.firstName, profile.firstname, profile.vorname)) },
   { key: 'lastName', label: 'Nachname', isComplete: (profile) => Boolean(pickFirstNonEmptyString(profile.lastName, profile.lastname, profile.nachname)) },
   { key: 'gender', label: 'Geschlecht', isComplete: (profile) => Boolean(pickFirstNonEmptyString(profile.gender, profile.geschlecht, profile.sex)) },
-  { key: 'height', label: 'Groesse', isComplete: (profile) => Boolean(pickFirstNonEmptyString(profile.height, profile.groesse, profile.koerpergroesse, profile.bodyHeight)) },
   { key: 'figure', label: 'Figur', isComplete: (profile) => Boolean(pickFirstNonEmptyString(profile.figure, profile.figur, profile.bodyType)) },
   { key: 'profilePhoto', label: 'Profilbild', isComplete: (profile) => Boolean(resolveProfilePhotoValue(profile)) },
 ]);

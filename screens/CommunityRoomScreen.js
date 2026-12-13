@@ -1507,7 +1507,7 @@ const CommunityRoomScreen = () => {
   return (
     <AppBackground scroll={false} contentContainerStyle={styles.screenContent}>
       <ScreenHeader
-        title={room?.name || 'Community'}
+        title={room?.displayName || 'Community'}
         subtitle={headerSubtitle}
         leftAction={
           <Pressable onPress={() => navigation.goBack()}>
@@ -1539,7 +1539,7 @@ const CommunityRoomScreen = () => {
 
             <GlassCard strong style={styles.composerCard}>
               <View style={styles.composerHeaderRow}>
-                <Text style={styles.composerLabel}>Nachricht an {room?.name || 'diesen Raum'}</Text>
+                <Text style={styles.composerLabel}>Nachricht an {room?.displayName || 'diesen Raum'}</Text>
                 {room?.type === 'EVENT' && room?.eventId ? (
                   <Pressable onPress={() => navigation.navigate('Event', { eventId: room.eventId })} style={styles.eventShortcut}>
                     <Ionicons name="calendar-outline" size={16} color={affairGoTheme.colors.accentSoft} />

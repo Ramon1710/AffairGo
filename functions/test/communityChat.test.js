@@ -1440,9 +1440,9 @@ test('Starträume: der Seed legt genau die vier globalen Starträume an', async 
 
   assert.deepEqual(seededRooms.map((room) => room.name), [
     'Offener Treffpunkt',
-    'Kennenlernen und Flirten',
-    'Swinger und Paare',
-    'Sex und Fantasien',
+    'Kennenlernen',
+    'Festival',
+    'Konzert',
   ]);
 });
 

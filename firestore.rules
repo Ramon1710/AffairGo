@@ -130,6 +130,31 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    function removedProfileFields() {
+      return ['preferences', 'taboos', 'penisSize', 'braSize',
+        'verifiedMatchesOnly', 'radius', 'penis_size', 'penisgroesse',
+        'bra_size', 'bhSize', 'bhGroesse', 'bra', 'cupSize', 'preference', 'tabus',
+        'sexualPreferences', 'sexualTaboos', 'intimatePreferences', 'bodyPreferences'];
+    }
+
+    function validSearchGenders(data) {
+      return !('searchGenders' in data)
+        || (data.searchGenders is list
+          && data.searchGenders.hasOnly(['männlich', 'weiblich', 'divers']));
+    }
+
+    function validNewProfile() {
+      return !request.resource.data.keys().hasAny(removedProfileFields())
+        && validSearchGenders(request.resource.data);
+    }
+
+    function validProfileUpdate() {
+      let changes = request.resource.data.diff(resource.data);
+      return !changes.addedKeys().hasAny(removedProfileFields())
+        && !changes.changedKeys().hasAny(removedProfileFields())
+        && (!changes.affectedKeys().hasAny(['searchGenders']) || validSearchGenders(request.resource.data));
+    }
+
     function keepsPublicLocationRedacted() {
       return (
         !('latitude' in request.resource.data) || request.resource.data.latitude == null
@@ -172,8 +197,8 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if isSignedIn();
-      allow create: if isOwner(uid) && keepsPublicLocationRedacted();
-      allow update: if isOwner(uid) && keepsPublicLocationRedacted();
+      allow create: if isOwner(uid) && keepsPublicLocationRedacted() && validNewProfile();
+      allow update: if isOwner(uid) && keepsPublicLocationRedacted() && validProfileUpdate();
       allow delete: if false;
     }
 

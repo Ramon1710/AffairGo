@@ -922,7 +922,7 @@ test('CommunityRoomScreen: die beiden grossen Info-Kaesten sind entfernt und der
   assert.equal(source.includes('Community und private Nachrichten'), false);
   assert.equal(source.includes('styles.introCard'), false);
   assert.match(source, /<ScreenHeader/u);
-  assert.match(source, /title=\{room\?\.name \|\| 'Community'\}/u);
+  assert.match(source, /title=\{room\?\.displayName \|\| 'Community'\}/u);
 });
 
 test('CommunityRoomScreen: Desktop nutzt Teilnehmerleiste, Mobil ein Drei-Punkte-Menue', () => {
@@ -1173,7 +1173,7 @@ test('Starträume: ein Klick öffnet den bestehenden CommunityRoomScreen mit der
   assert.match(source, /navigation\.navigate\('CommunityRoom', \{ roomId \}\)/u);
   assert.match(source, /onPress=\{\(\) => openRoom\(room\.id\)\}/u);
   // Raumkarte zeigt Name, Typ-Kennzeichnung, Beschreibung und Aktivitaets-/Ungelesen-Anzeige.
-  assert.match(source, /<Text style=\{styles\.roomTitle\} numberOfLines=\{2\}>\{room\.name\}<\/Text>/u);
+  assert.match(source, /<Text style=\{styles\.roomTitle\} numberOfLines=\{2\}>\{room\.displayName\}<\/Text>/u);
   assert.match(source, /getCommunityRoomTypeLabel\(room\.type\)/u);
   assert.match(source, /<Text style=\{styles\.roomDescription\} numberOfLines=\{3\}>\{room\.description\}<\/Text>/u);
   assert.match(source, /room\.activeMemberCount/u);

@@ -59,7 +59,7 @@ const LandingScreen = () => {
           <Text style={styles.previewEyebrow}>Live-Vorschau</Text>
           <Text style={styles.previewTitle}>Direkt verbunden mit deinem Profil</Text>
           <BulletRow icon="shield-checkmark-outline" label="18+ und Bildprüfung" detail="Sicherheitsprüfungen und Profilfreigaben sorgen für mehr Vertrauen beim Kennenlernen." />
-          <BulletRow icon="navigate-outline" label="Matching Map mit Radius" detail="Finde Kontakte in deiner Nähe, filtere nach Radius und behalte die Übersicht unterwegs." />
+          <BulletRow icon="navigate-outline" label="Matching Map" detail="Entdecke passende Kontakte auf der Karte oder in der Liste." />
           <BulletRow icon="chatbubble-ellipses-outline" label="Chat, Spiele und Icebreaker" detail="Starte Gespräche direkt, lockere Matches auf und bleibe unkompliziert in Kontakt." />
         </GlassCard>
       </View>

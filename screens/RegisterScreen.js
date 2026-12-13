@@ -14,6 +14,7 @@ import { useNavigation } from '../naviagtion/SimpleNavigation';
 const IMAGE_MEDIA_TYPE = ImagePicker.MediaTypeOptions?.Images ?? ImagePicker.MediaType?.Images;
 
 const { expo } = require('../app.json');
+const { sanitizeProfileForPersistence } = require('../functions/profileSchema');
 
 const currentYear = new Date().getFullYear();
 const yearOptions = Array.from({ length: 82 }, (_, index) => currentYear - 18 - index);
@@ -28,8 +29,6 @@ const createEmptyAgeVerificationState = () => ({
   ageVerificationCheckedAt: '',
 });
 
-const shouldShowPenisSizeField = (gender) => gender === 'männlich' || gender === 'divers' || gender === 'paare';
-const shouldShowBraSizeField = (gender) => gender === 'weiblich' || gender === 'divers' || gender === 'paare';
 const MIN_NICKNAME_LENGTH = 3;
 const REGISTRATION_SUBMIT_DRAFT_STORAGE_KEY = 'affairgo.registration-submit-draft.v1';
 
@@ -53,8 +52,6 @@ const RegisterScreen = () => {
     birthYear: 1989,
     height: '',
     figure: FIGURE_OPTIONS[2],
-    penisSize: '',
-    braSize: '',
     hairColor: HAIR_OPTIONS[1],
     eyeColor: EYE_OPTIONS[2],
     skinType: SKIN_OPTIONS[1],
@@ -226,7 +223,7 @@ const RegisterScreen = () => {
         setIsSubmitting(false);
         return;
       }
-      const submitPayload = {
+      const submitPayload = sanitizeProfileForPersistence({
         ...form,
         age,
         birthLabel,
@@ -237,7 +234,7 @@ const RegisterScreen = () => {
         ageVerificationProvider: 'birthdate-check',
         ageVerificationReferenceId: '',
         ageVerificationCheckedAt: new Date().toISOString(),
-      };
+      });
 
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.setItem(REGISTRATION_SUBMIT_DRAFT_STORAGE_KEY, JSON.stringify({
@@ -257,8 +254,6 @@ const RegisterScreen = () => {
         birthYear: submitPayload.birthYear,
         height: submitPayload.height,
         figure: submitPayload.figure,
-        penisSize: submitPayload.penisSize,
-        braSize: submitPayload.braSize,
         hairColor: submitPayload.hairColor,
         eyeColor: submitPayload.eyeColor,
         skinType: submitPayload.skinType,
@@ -370,8 +365,6 @@ const RegisterScreen = () => {
           <View style={styles.half}><Text style={styles.pickerLabel}>Figur</Text><View style={styles.pickerWrap}><Picker selectedValue={form.figure} onValueChange={(value) => updateField('figure', value)} dropdownIconColor={affairGoTheme.colors.text}>{FIGURE_OPTIONS.map((item) => <Picker.Item key={item} label={item} value={item} color="#111" />)}</Picker></View></View>
         </View>
 
-        {shouldShowPenisSizeField(form.gender) ? <FormField label="Penisgröße" value={form.penisSize} onChangeText={(value) => updateField('penisSize', value)} hint="Angabe im erigierten Zustand" placeholder="16 cm" /> : null}
-        {shouldShowBraSizeField(form.gender) ? <FormField label="BH-Größe" value={form.braSize} onChangeText={(value) => updateField('braSize', value)} placeholder="75B" /> : null}
 
         <View style={styles.row}>
           <View style={styles.half}><Text style={styles.pickerLabel}>Haarfarbe</Text><View style={styles.pickerWrap}><Picker selectedValue={form.hairColor} onValueChange={(value) => updateField('hairColor', value)} dropdownIconColor={affairGoTheme.colors.text}>{HAIR_OPTIONS.map((item) => <Picker.Item key={item} label={item} value={item} color="#111" />)}</Picker></View></View>

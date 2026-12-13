@@ -7,7 +7,6 @@ import { accessColors, affairGoTheme } from '../constants/affairGoTheme';
 import { useAffairGo } from '../context/AffairGoContext';
 import { useNavigation } from '../naviagtion/SimpleNavigation';
 import { getProfileCompletionState } from '../untils/profileStatus';
-import { formatRadiusKm } from '../untils/radius';
 
 const DashboardMetricCard = ({ title, value, detail, tone = 'default', actionLabel, onPress, state = 'ready', testID }) => {
   if (state === 'loading') {
@@ -55,17 +54,14 @@ const Dashboard = () => {
   const { width } = useWindowDimensions();
   const {
     accessStatusLabel,
-    currentRadius,
     currentUser,
     locationError,
-    locationPermissionGranted,
     matchedProfiles,
     nearbyOnlineProfiles,
-    requestLiveLocationAccess,
     updateCurrentUser,
   } = useAffairGo();
   const profileCompletion = useMemo(() => getProfileCompletionState(currentUser), [currentUser]);
-  const visibilityEnabled = Boolean(currentUser.searchActive && locationPermissionGranted);
+  const visibilityEnabled = Boolean(currentUser.searchActive);
   const matchCount = matchedProfiles.length;
   const onlineMatchCount = nearbyOnlineProfiles.length;
   const isTablet = width >= 760;
@@ -82,11 +78,6 @@ const Dashboard = () => {
   const handleVisibilityPress = async () => {
     if (visibilityEnabled) {
       await updateCurrentUser({ searchActive: false });
-      return;
-    }
-
-    const granted = await requestLiveLocationAccess();
-    if (!granted) {
       return;
     }
 
@@ -110,7 +101,6 @@ const Dashboard = () => {
       />
 
       <View style={styles.summaryStrip}>
-        <StatusPill label={`Radius ${formatRadiusKm(currentRadius)}`} tone="default" />
         <StatusPill label={accessStatusLabel} tone="info" />
       </View>
 
@@ -168,11 +158,10 @@ const Dashboard = () => {
           <StatusPill label={visibilityEnabled ? 'Aktiv' : 'Inaktiv'} tone={visibilityEnabled ? 'success' : 'default'} />
         </View>
         <View style={styles.visibilityStatsRow}>
-          <InlineStat label="Radius" value={formatRadiusKm(currentRadius)} />
           <InlineStat label="Matches" value={String(matchCount)} accent={affairGoTheme.colors.accent} />
           <InlineStat label="Online" value={String(onlineMatchCount)} accent={affairGoTheme.colors.accentSoft} />
         </View>
-        <Text style={styles.visibilityTitle}>Matching und Matching Map nutzen denselben Radius und dieselbe Sichtbarkeit.</Text>
+        <Text style={styles.visibilityTitle}>Deine Sichtbarkeit für passende Profile</Text>
         <Text style={styles.visibilityDetail}>
           {visibilityEnabled
             ? 'Dein Profil ist aktuell für passende Personen sichtbar.'

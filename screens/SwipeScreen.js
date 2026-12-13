@@ -155,7 +155,6 @@ const SwipeScreen = () => {
               </View>
               <Text style={styles.name}>{currentProfile.nickname}</Text>
               <Text style={styles.meta}>{currentProfile.age} Jahre, {currentProfile.distanceKm} km, {currentProfile.figure}</Text>
-              <Text style={styles.meta}>{currentProfileMatch?.commonPreferenceCount || 0} gemeinsame Vorlieben</Text>
               <Text style={styles.meta}>{currentProfileMatch?.ageCompatible ? 'Altersrange passt gegenseitig' : 'Altersrange passt nicht'}</Text>
               {currentProfileTravel ? (
                 <Text style={styles.meta}>
@@ -164,7 +163,7 @@ const SwipeScreen = () => {
                   {currentProfileTravel.period ? ` • ${currentProfileTravel.period}` : ''}
                 </Text>
               ) : null}
-              <Text style={styles.copy}>Ein Profil erscheint hier nur mit mindestens drei gemeinsamen Vorlieben, gegenseitig passender Altersrange, passendem Suchgeschlecht, Profilbild, aktuellem Online-Status und innerhalb deines Radius.</Text>
+              <Text style={styles.copy}>Profile werden nach gegenseitig passendem Alter und gesuchtem Geschlecht angezeigt.</Text>
               <View style={styles.actionRow}>
                 <AccentButton label="Kein Interesse" variant="secondary" onPress={() => triggerGestureSwipe('dismiss')} disabled={swipeLimitReached} style={styles.actionButton} />
                 <AccentButton label="Match" onPress={() => triggerGestureSwipe('like')} disabled={swipeLimitReached} style={styles.actionButton} />
@@ -176,7 +175,7 @@ const SwipeScreen = () => {
       ) : (
         <GlassCard strong style={styles.card}>
           <Text style={styles.name}>Keine weiteren passenden Profile</Text>
-          <Text style={styles.copy}>Passe deine Altersspanne oder Vorlieben an, wenn du zusätzliche Match-Kandidaten sehen möchtest.</Text>
+          <Text style={styles.copy}>Passe deine Altersspanne oder gesuchten Geschlechter an, um weitere passende Profile zu finden.</Text>
           <AccentButton label="Zur Matching Map" onPress={() => navigation.navigate('MatchingMap')} style={styles.cta} />
         </GlassCard>
       )}

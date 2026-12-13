@@ -59,19 +59,15 @@ import {
     INITIAL_CURRENT_USER,
     INITIAL_EVENTS,
     INITIAL_USERS,
-    PREFERENCE_OPTIONS,
     SEARCH_GENDER_OPTIONS,
     SKIN_OPTIONS,
-    TABOO_OPTIONS,
     VISIBILITY_OPTIONS,
 } from '../data/mockData';
 import { auth, authReady, db, storage } from '../firebase';
 import {
-    DEFAULT_PRESENCE_STALE_AFTER_MS,
     buildMatchedProfiles,
-    getCompatibility as getCompatibilityScore,
     getMatchEligibility as getMatchEligibilityScore,
-    hasStoredProfilePhoto,
+    isAllowedMatchedProfile,
     isPresenceFresh,
 } from '../untils/matching';
 import { buildSwipeDeckProfiles } from '../untils/matchingMap';
@@ -79,6 +75,7 @@ import { getProfileCompletionState } from '../untils/profileStatus';
 import { getDefaultRadiusKm, normalizeRadiusKm } from '../untils/radius';
 
 const { markDirectChatsAsRead } = require('../untils/directChat');
+const { sanitizeProfileForPersistence } = require('../functions/profileSchema');
 
 const AffairGoContext = createContext(null);
 const LIVE_LOCATION_INTERVAL_MS = 8000;
@@ -203,7 +200,7 @@ const readCachedSession = (uid) => {
       return null;
     }
 
-    return parsedValue;
+    return { ...parsedValue, profile: sanitizeProfileForPersistence(parsedValue.profile) };
   } catch (error) {
     console.warn('AffairGo session cache read warning', error);
     return null;
@@ -219,6 +216,7 @@ const writeCachedSession = (uid, session) => {
     window.localStorage.setItem(SESSION_CACHE_STORAGE_KEY, JSON.stringify({
       uid,
       ...session,
+      profile: sanitizeProfileForPersistence(session.profile),
       cachedAt: new Date().toISOString(),
     }));
   } catch (error) {
@@ -261,7 +259,7 @@ const readRegistrationSubmitDraft = (email = '') => {
       return null;
     }
 
-    return parsedValue.payload;
+    return sanitizeProfileForPersistence(parsedValue.payload);
   } catch (error) {
     console.warn('AffairGo registration submit draft read warning', error);
     return null;
@@ -308,7 +306,7 @@ const mergeRegistrationPayloadWithDraft = (payload = {}) => {
     ...payload,
   };
 
-  ['firstName', 'lastName', 'nickname', 'birthDay', 'height', 'penisSize', 'braSize', 'city'].forEach((key) => {
+  ['firstName', 'lastName', 'nickname', 'birthDay', 'height', 'city'].forEach((key) => {
     if (!String(mergedPayload[key] || '').trim() && String(draft[key] || '').trim()) {
       mergedPayload[key] = draft[key];
     }
@@ -332,7 +330,7 @@ const mergeRegistrationPayloadWithDraft = (payload = {}) => {
     mergedPayload.profileImageUploaded = true;
   }
 
-  return mergedPayload;
+  return sanitizeProfileForPersistence(mergedPayload);
 };
 
 const buildCachedRegistrationProfileFromDraft = (uid, email = '') => {
@@ -375,7 +373,7 @@ const readCachedRegistrationProfile = (uid) => {
       return null;
     }
 
-    return parsedValue.profile;
+    return sanitizeProfileForPersistence(parsedValue.profile);
   } catch (error) {
     console.warn('AffairGo registration cache read warning', error);
     return null;
@@ -390,7 +388,7 @@ const writeCachedRegistrationProfile = (uid, profile) => {
   try {
     window.localStorage.setItem(REGISTRATION_PROFILE_CACHE_STORAGE_KEY, JSON.stringify({
       uid,
-      profile,
+      profile: sanitizeProfileForPersistence(profile),
       cachedAt: new Date().toISOString(),
     }));
   } catch (error) {
@@ -437,8 +435,6 @@ const REGISTRATION_PROFILE_REPAIR_FIELDS = [
   'gender',
   'height',
   'figure',
-  'penisSize',
-  'braSize',
   'hairColor',
   'eyeColor',
   'skinType',
@@ -457,7 +453,7 @@ const REGISTRATION_PROFILE_REPAIR_FIELDS = [
 const isMissingRegistrationProfileCore = (profile = {}) => {
   const hasName = String(profile.firstName || '').trim() && String(profile.lastName || '').trim();
   const hasBirthData = String(profile.birthLabel || '').trim() || (String(profile.birthDay || '').trim() && String(profile.birthYear || '').trim());
-  const hasPhysicalProfile = String(profile.height || '').trim() && String(profile.gender || '').trim() && String(profile.figure || '').trim();
+  const hasPhysicalProfile = String(profile.gender || '').trim() && String(profile.figure || '').trim();
 
   return !(hasName && hasBirthData && hasPhysicalProfile);
 };
@@ -524,13 +520,12 @@ const createDefaultCurrentUser = () => ({
   hairColor: '',
   eyeColor: '',
   skinType: '',
-  braSize: '',
-  penisSize: '',
   city: '',
   gallery: [],
   profileImageUploaded: false,
-  preferences: [],
-  taboos: [],
+  musicDescription: '',
+  festivalPreferences: '',
+  festivalNoGos: '',
   verified: false,
   emailVerified: false,
   pendingEmail: '',
@@ -545,7 +540,6 @@ const createDefaultCurrentUser = () => ({
   onboardingCompleted: false,
   searchActive: false,
   showCommunityActivityStatus: true,
-  verifiedMatchesOnly: false,
   forcePasswordChange: false,
   role: 'member',
   isAdmin: false,
@@ -561,7 +555,6 @@ const createDefaultCurrentUser = () => ({
   points: 0,
   rewardLog: [],
   joinedLabel: 'Neu',
-  radius: INITIAL_CURRENT_USER.radius,
   profileImageUri: '',
   profilePhotoUrl: '',
   verificationState: 'review',
@@ -642,8 +635,6 @@ const getProfileFieldAliases = (profile = {}) => ({
   gender: pickFirstNonEmptyString(profile.gender, profile.geschlecht, profile.sex),
   height: pickFirstNonEmptyString(profile.height, profile.groesse, profile.koerpergroesse, profile.bodyHeight),
   figure: pickFirstNonEmptyString(profile.figure, profile.figur, profile.bodyType),
-  penisSize: pickFirstNonEmptyString(profile.penisSize, profile.penisgroesse),
-  braSize: pickFirstNonEmptyString(profile.braSize, profile.bhGroesse, profile.bra),
   hairColor: pickFirstNonEmptyString(profile.hairColor, profile.haarfarbe),
   eyeColor: pickFirstNonEmptyString(profile.eyeColor, profile.augenfarbe),
   skinType: pickFirstNonEmptyString(profile.skinType, profile.hauttyp),
@@ -680,8 +671,6 @@ const hasLegacyProfileAliases = (profile = {}) => [
   'alter',
 ].some((key) => key in profile);
 
-const hasCompletedPreferenceSetup = (profile = {}) => Array.isArray(profile.preferences) && profile.preferences.length > 0;
-
 const normalizeSearchAgeValue = (value, fallback) => {
   const parsedValue = Number.parseInt(value, 10);
 
@@ -693,20 +682,21 @@ const normalizeSearchAgeValue = (value, fallback) => {
 };
 
 const normalizeSearchAgeRange = (profile = {}, defaults = {}) => {
-  const fallbackMin = Number.isFinite(Number(defaults.searchAgeMin)) ? Number(defaults.searchAgeMin) : 18;
-  const fallbackMax = Number.isFinite(Number(defaults.searchAgeMax)) ? Number(defaults.searchAgeMax) : 99;
+  const fallbackMin = defaults.searchAgeMin != null && Number.isFinite(Number(defaults.searchAgeMin)) ? Number(defaults.searchAgeMin) : null;
+  const fallbackMax = defaults.searchAgeMax != null && Number.isFinite(Number(defaults.searchAgeMax)) ? Number(defaults.searchAgeMax) : null;
   const searchAgeMin = normalizeSearchAgeValue(profile.searchAgeMin, fallbackMin);
   const searchAgeMax = normalizeSearchAgeValue(profile.searchAgeMax, fallbackMax);
 
+  if (searchAgeMin == null || searchAgeMax == null) return { searchAgeMin, searchAgeMax };
   return {
     searchAgeMin: Math.min(searchAgeMin, searchAgeMax),
     searchAgeMax: Math.max(searchAgeMin, searchAgeMax),
   };
 };
 
-const getSearchGenders = (profile = {}, fallback = SEARCH_GENDER_OPTIONS) => {
-  const normalizedSearchGenders = normalizeOptionList(profile.searchGenders, SEARCH_GENDER_OPTIONS, []);
-  return normalizedSearchGenders.length ? normalizedSearchGenders : [...fallback];
+const getSearchGenders = (profile = {}, fallback = []) => {
+  if (!Array.isArray(profile.searchGenders)) return [...fallback];
+  return sanitizeProfileForPersistence({ searchGenders: profile.searchGenders }).searchGenders;
 };
 
 const hasTravelPlanContent = (travelPlan = {}) => (
@@ -977,14 +967,13 @@ const getTravelMatchForAddress = (profile, address = '') => {
 };
 
 const normalizeUserProfile = (profile = {}, firebaseUser = null, { trustAdminMetadata = false } = {}) => {
+  profile = sanitizeProfileForPersistence(profile);
   const defaults = createDefaultCurrentUser();
   const aliasValues = getProfileFieldAliases(profile);
   const resolvedTravelPlans = normalizeTravelPlans(profile.travelPlans);
   const resolvedEmail = profile.email || firebaseUser?.email || defaults.email;
   const trustedAdmin = trustAdminMetadata && (profile.isAdmin === true || profile.role === 'admin');
   const { searchAgeMin, searchAgeMax } = normalizeSearchAgeRange(profile, defaults);
-  const normalizedPreferences = normalizeOptionList(profile.preferences, PREFERENCE_OPTIONS, defaults.preferences);
-  const normalizedTaboos = normalizeOptionList(profile.taboos, TABOO_OPTIONS, defaults.taboos);
 
   return {
     ...defaults,
@@ -997,12 +986,10 @@ const normalizeUserProfile = (profile = {}, firebaseUser = null, { trustAdminMet
     birthDay: pickFirstDefinedValue(aliasValues.birthDay, defaults.birthDay),
     birthMonth: pickFirstDefinedValue(aliasValues.birthMonth, defaults.birthMonth),
     birthYear: pickFirstDefinedValue(aliasValues.birthYear, defaults.birthYear),
-    age: Number.isFinite(Number(aliasValues.age)) ? Number(aliasValues.age) : defaults.age,
+    age: aliasValues.age != null && aliasValues.age !== '' && Number.isFinite(Number(aliasValues.age)) ? Number(aliasValues.age) : null,
     gender: normalizeOptionValue(aliasValues.gender, GENDER_OPTIONS, defaults.gender),
     height: aliasValues.height || defaults.height,
     figure: normalizeOptionValue(aliasValues.figure, FIGURE_OPTIONS, defaults.figure),
-    penisSize: aliasValues.penisSize || defaults.penisSize,
-    braSize: aliasValues.braSize || defaults.braSize,
     hairColor: normalizeOptionValue(aliasValues.hairColor, HAIR_OPTIONS, defaults.hairColor),
     eyeColor: normalizeOptionValue(aliasValues.eyeColor, EYE_OPTIONS, defaults.eyeColor),
     skinType: normalizeOptionValue(aliasValues.skinType, SKIN_OPTIONS, defaults.skinType),
@@ -1022,7 +1009,6 @@ const normalizeUserProfile = (profile = {}, firebaseUser = null, { trustAdminMet
     moderationRateLimitUntil: profile.moderationRateLimitUntil || '',
     moderationAuditTrail: Array.isArray(profile.moderationAuditTrail) ? profile.moderationAuditTrail : [],
     verified: profile.verified ?? Boolean(profile.profileImageUploaded),
-    verifiedMatchesOnly: Boolean(profile.verifiedMatchesOnly),
     showCommunityActivityStatus: profile.showCommunityActivityStatus !== false,
     dismissedProfileIds: normalizeIdList(profile.dismissedProfileIds),
     premiumTrialActive: false,
@@ -1036,17 +1022,17 @@ const normalizeUserProfile = (profile = {}, firebaseUser = null, { trustAdminMet
     profileImageUri: aliasValues.profilePhoto,
     accountDeletionRequestedAt: profile.accountDeletionRequestedAt || '',
     dataExportRequestedAt: profile.dataExportRequestedAt || '',
-    latitude: Number.isFinite(Number(profile.latitude)) ? Number(profile.latitude) : defaults.latitude,
-    longitude: Number.isFinite(Number(profile.longitude)) ? Number(profile.longitude) : defaults.longitude,
-    radius: normalizeRadiusKm(profile.radius, defaults.radius),
+    latitude: profile.latitude != null && Number.isFinite(Number(profile.latitude)) ? Number(profile.latitude) : defaults.latitude,
+    longitude: profile.longitude != null && Number.isFinite(Number(profile.longitude)) ? Number(profile.longitude) : defaults.longitude,
     searchAgeMin,
     searchAgeMax,
-    searchGenders: getSearchGenders(profile, defaults.searchGenders),
-    preferences: normalizedPreferences,
-    taboos: normalizedTaboos,
+    searchGenders: getSearchGenders(profile),
+    musicDescription: profile.musicDescription || '',
+    festivalPreferences: profile.festivalPreferences || '',
+    festivalNoGos: profile.festivalNoGos || '',
     travelPlans: resolvedTravelPlans,
     forcePasswordChange: Boolean(profile.forcePasswordChange),
-    onboardingCompleted: Boolean(profile.onboardingCompleted) || hasCompletedPreferenceSetup({ preferences: normalizedPreferences }),
+    onboardingCompleted: Boolean(profile.onboardingCompleted),
     searchActive: Boolean(profile.searchActive),
     membership: FREE_ACCESS_MEMBERSHIP,
     role: trustedAdmin ? 'admin' : defaults.role,
@@ -1063,7 +1049,7 @@ const toStoredProfile = (profile) => {
   delete sanitized.isAdmin;
   delete sanitized.role;
 
-  return {
+  return sanitizeProfileForPersistence({
     ...sanitized,
     uid: profile.id || profile.uid || '',
     firstName: aliasValues.firstName,
@@ -1077,13 +1063,9 @@ const toStoredProfile = (profile) => {
     gender: normalizeOptionValue(aliasValues.gender, GENDER_OPTIONS, profile.gender),
     height: aliasValues.height,
     figure: normalizeOptionValue(aliasValues.figure, FIGURE_OPTIONS, profile.figure),
-    penisSize: aliasValues.penisSize,
-    braSize: aliasValues.braSize,
     hairColor: normalizeOptionValue(aliasValues.hairColor, HAIR_OPTIONS, profile.hairColor),
     eyeColor: normalizeOptionValue(aliasValues.eyeColor, EYE_OPTIONS, profile.eyeColor),
     skinType: normalizeOptionValue(aliasValues.skinType, SKIN_OPTIONS, profile.skinType),
-    preferences: normalizeOptionList(profile.preferences, PREFERENCE_OPTIONS, []),
-    taboos: normalizeOptionList(profile.taboos, TABOO_OPTIONS, []),
     travelPlans: normalizeTravelPlans(profile.travelPlans),
     dismissedProfileIds: normalizeIdList(profile.dismissedProfileIds),
     premiumTrialActive: false,
@@ -1107,16 +1089,14 @@ const toStoredProfile = (profile) => {
     moderationLastCheckedAt: profile.moderationLastCheckedAt || '',
     moderationRateLimitUntil: profile.moderationRateLimitUntil || '',
     moderationAuditTrail: Array.isArray(profile.moderationAuditTrail) ? profile.moderationAuditTrail : [],
-    verifiedMatchesOnly: Boolean(profile.verifiedMatchesOnly),
     showCommunityActivityStatus: profile.showCommunityActivityStatus !== false,
     profileImageUri: aliasValues.profilePhoto,
     profilePhotoUrl: aliasValues.profilePhoto,
     profilePhotoAgeMonths: Number.isFinite(Number(profile.profilePhotoAgeMonths)) ? Number(profile.profilePhotoAgeMonths) : 0,
     accountDeletionRequestedAt: profile.accountDeletionRequestedAt || '',
     dataExportRequestedAt: profile.dataExportRequestedAt || '',
-    latitude: Number.isFinite(Number(profile.latitude)) ? Number(profile.latitude) : null,
-    longitude: Number.isFinite(Number(profile.longitude)) ? Number(profile.longitude) : null,
-    radius: normalizeRadiusKm(profile.radius, createDefaultCurrentUser().radius),
+    latitude: null,
+    longitude: null,
     searchAgeMin,
     searchAgeMax,
     searchGenders: getSearchGenders(profile),
@@ -1133,7 +1113,7 @@ const toStoredProfile = (profile) => {
     }).isComplete,
     nicknameLower: normalizeGermanComparison(profile.nickname),
     updatedAt: serverTimestamp(),
-  };
+  });
 };
 
 const buildRegistrationProfile = (payload, uid) => ({
@@ -1163,8 +1143,6 @@ const buildRegistrationProfile = (payload, uid) => ({
   gender: payload.gender,
   height: payload.height?.trim() || '',
   figure: payload.figure,
-  penisSize: payload.penisSize?.trim() || '',
-  braSize: payload.braSize?.trim() || '',
   hairColor: payload.hairColor,
   eyeColor: payload.eyeColor,
   skinType: payload.skinType,
@@ -1185,10 +1163,8 @@ const buildRegistrationProfile = (payload, uid) => ({
   searchAgeMin: 25,
   searchAgeMax: 55,
   searchGenders: [...SEARCH_GENDER_OPTIONS],
-  radius: 25,
   searchActive: false,
   showCommunityActivityStatus: true,
-  verifiedMatchesOnly: false,
   online: true,
   points: 0,
   rewardLog: [],
@@ -1196,8 +1172,9 @@ const buildRegistrationProfile = (payload, uid) => ({
   dataExportRequestedAt: '',
   latitude: null,
   longitude: null,
-  preferences: [],
-  taboos: [],
+  musicDescription: '',
+  festivalPreferences: '',
+  festivalNoGos: '',
   city: '',
   featureSuggestions: [],
   dismissedProfileIds: [],
@@ -1470,15 +1447,14 @@ const normalizeStoredMapLocation = (entry, observerLocation) => {
 const mergeMapLocationsIntoProfiles = (profiles, mapLocations, observerLocation) => {
   if (!Array.isArray(mapLocations) || !mapLocations.length) {
     return profiles.map((profile) => {
-      const fallbackLocation = getFallbackLiveLocation(profile);
       return {
         ...profile,
-        latitude: fallbackLocation.latitude,
-        longitude: fallbackLocation.longitude,
+        latitude: null,
+        longitude: null,
         online: false,
         lastLiveSyncAt: '',
         mapStatus: getMapStatusForProfile(profile),
-        distanceKm: Math.max(1, Math.round(calculateDistanceKm(observerLocation, fallbackLocation))),
+        distanceKm: null,
       };
     });
   }
@@ -1494,15 +1470,14 @@ const mergeMapLocationsIntoProfiles = (profiles, mapLocations, observerLocation)
     const publicLocation = locationMap.get(profile.id);
 
     if (!publicLocation) {
-      const fallbackLocation = getFallbackLiveLocation(profile);
       return {
         ...profile,
-        latitude: fallbackLocation.latitude,
-        longitude: fallbackLocation.longitude,
+        latitude: null,
+        longitude: null,
         online: false,
         lastLiveSyncAt: '',
         mapStatus: getMapStatusForProfile(profile),
-        distanceKm: Math.max(1, Math.round(calculateDistanceKm(observerLocation, fallbackLocation))),
+        distanceKm: null,
       };
     }
 
@@ -1666,14 +1641,10 @@ const buildDebugProfilePayload = (profile = {}) => ({
   age: profile.age ?? '',
   height: profile.height || '',
   figure: profile.figure || '',
-  penisSize: profile.penisSize || '',
-  braSize: profile.braSize || '',
   hairColor: profile.hairColor || '',
   eyeColor: profile.eyeColor || '',
   skinType: profile.skinType || '',
   city: profile.city || '',
-  preferences: Array.isArray(profile.preferences) ? profile.preferences : [],
-  taboos: Array.isArray(profile.taboos) ? profile.taboos : [],
   profilePhotoUrl: profile.profilePhotoUrl || '',
   profileImageUri: profile.profileImageUri || '',
   galleryImages: Array.isArray(profile.galleryImages)
@@ -2084,11 +2055,7 @@ const resolveAuthEmail = async (identifier) => {
   throw new Error('Bitte eine gültige E-Mail-Adresse oder einen vorhandenen Spitznamen eingeben.');
 };
 
-const getCompatibility = (sourceProfileOrPreferences, targetProfileOrPreferences) => getCompatibilityScore(sourceProfileOrPreferences, targetProfileOrPreferences);
-const getMatchEligibility = (sourceProfileOrPreferences, targetProfileOrPreferences, options = {}) => getMatchEligibilityScore(sourceProfileOrPreferences, targetProfileOrPreferences, {
-  locationStaleAfterMs: DEFAULT_PRESENCE_STALE_AFTER_MS,
-  ...options,
-});
+const getMatchEligibility = (sourceProfile, targetProfile) => getMatchEligibilityScore(sourceProfile, targetProfile);
 
 export const AffairGoProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(createDefaultCurrentUser());
@@ -2100,7 +2067,7 @@ export const AffairGoProvider = ({ children }) => {
   const [swipeHistory, setSwipeHistory] = useState([]);
   const [pendingVerificationId, setPendingVerificationId] = useState(null);
   const [selectedProfileId, setSelectedProfileId] = useState('u1');
-  const [currentRadius, setCurrentRadiusState] = useState(normalizeRadiusKm(INITIAL_CURRENT_USER.radius));
+  const [currentRadius, setCurrentRadiusState] = useState(getDefaultRadiusKm());
   const [featureIdeas, setFeatureIdeas] = useState([]);
   const [isAuthReady, setIsAuthReady] = useState(false);
   const [lastLocationSyncLabel, setLastLocationSyncLabel] = useState('Standort-Sync bereit');
@@ -2111,7 +2078,6 @@ export const AffairGoProvider = ({ children }) => {
   const [publicMapLocations, setPublicMapLocations] = useState([]);
   const currentUserRef = useRef(currentUser);
   const activeRegistrationUidRef = useRef('');
-  const pendingCurrentRadiusRef = useRef(null);
 
   useEffect(() => {
     currentUserRef.current = currentUser;
@@ -2151,7 +2117,7 @@ export const AffairGoProvider = ({ children }) => {
 
       const mapLocations = await loadRadiusMapLocations({
         center: privateLocationDoc.coordinate,
-        radiusKm: currentRadius,
+        radiusKm: getDefaultRadiusKm(),
         excludedUserId: activeProfile.id,
       });
       setPublicMapLocations(mapLocations);
@@ -2199,7 +2165,6 @@ export const AffairGoProvider = ({ children }) => {
     setChats(normalizedChats);
     setSwipeHistory(normalizedSwipeHistory);
     setDismissedProfiles(normalizedDismissedProfiles);
-    setCurrentRadiusState(normalizedProfile.radius);
     setIsAuthenticated(true);
 
     if (normalizedProfile.id && normalizedProfile.id !== 'me') {
@@ -2242,12 +2207,14 @@ export const AffairGoProvider = ({ children }) => {
 
     if (profileData.__profileLookup === 'cached-registration' || profileData.__profileLookup === 'cached-registration-repair') {
       try {
-        await setDoc(doc(db, 'users', firebaseUser.uid), toStoredProfile({
+        const repair = toStoredProfile({
           ...profileData,
           id: firebaseUser.uid,
           email: normalizedAuthEmail || profileData.email,
           emailVerified: firebaseUser.emailVerified,
-        }), { merge: true });
+        });
+        if (profileData.__profileLookup === 'cached-registration-repair') delete repair.searchGenders;
+        await setDoc(doc(db, 'users', firebaseUser.uid), sanitizeProfileForPersistence(repair), { merge: true });
 
         const repairedProfileData = await loadStoredProfile(firebaseUser.uid, firebaseUser.email);
         normalizedProfile = hydrateAuthenticatedSession(repairedProfileData, firebaseUser, {
@@ -2273,7 +2240,9 @@ export const AffairGoProvider = ({ children }) => {
       normalizedProfile.emailVerified = firebaseUser.emailVerified;
       console.log('AffairGo SAVE PAYLOAD auth-sync-pending-email', buildDebugProfilePayload(toStoredProfile(normalizedProfile)));
 
-      setDoc(doc(db, 'users', firebaseUser.uid), toStoredProfile(normalizedProfile), { merge: true }).catch((error) => {
+      setDoc(doc(db, 'users', firebaseUser.uid), sanitizeProfileForPersistence({
+        email: normalizedProfile.email, pendingEmail: '', emailVerified: normalizedProfile.emailVerified,
+      }), { merge: true }).catch((error) => {
         console.warn('AffairGo pending email sync warning', error);
       });
     } else if (normalizedAuthEmail && normalizedStoredEmail !== normalizedAuthEmail && !normalizedPendingEmail) {
@@ -2281,12 +2250,16 @@ export const AffairGoProvider = ({ children }) => {
       normalizedProfile.emailVerified = firebaseUser.emailVerified;
       console.log('AffairGo SAVE PAYLOAD auth-sync-email', buildDebugProfilePayload(toStoredProfile(normalizedProfile)));
 
-      setDoc(doc(db, 'users', firebaseUser.uid), toStoredProfile(normalizedProfile), { merge: true }).catch((error) => {
+      setDoc(doc(db, 'users', firebaseUser.uid), sanitizeProfileForPersistence({
+        email: normalizedProfile.email, emailVerified: normalizedProfile.emailVerified,
+      }), { merge: true }).catch((error) => {
         console.warn('AffairGo auth email sync warning', error);
       });
     } else if (shouldBackfillLegacyFields) {
       console.log('AffairGo SAVE PAYLOAD legacy-backfill', buildDebugProfilePayload(toStoredProfile(normalizedProfile)));
-      setDoc(doc(db, 'users', firebaseUser.uid), toStoredProfile(normalizedProfile), { merge: true }).catch((error) => {
+      const backfill = toStoredProfile(normalizedProfile);
+      delete backfill.searchGenders;
+      setDoc(doc(db, 'users', firebaseUser.uid), sanitizeProfileForPersistence(backfill), { merge: true }).catch((error) => {
         console.warn('AffairGo profile legacy backfill warning', error);
       });
     }
@@ -2326,8 +2299,7 @@ export const AffairGoProvider = ({ children }) => {
           setSwipeHistory([]);
           setDismissedProfiles([]);
           setPendingVerificationId(null);
-          pendingCurrentRadiusRef.current = null;
-          setCurrentRadiusState(normalizeRadiusKm(INITIAL_CURRENT_USER.radius));
+          setCurrentRadiusState(getDefaultRadiusKm());
           setRadiusUpdateError('');
           setDeviceLocation(null);
           setLocationPermissionGranted(false);
@@ -2359,30 +2331,7 @@ export const AffairGoProvider = ({ children }) => {
 
           const snapshotData = profileSnapshot.data();
           const normalizedProfile = normalizeUserProfile({ id: profileSnapshot.id, ...snapshotData }, firebaseUser);
-          const snapshotRadius = normalizeRadiusKm(normalizedProfile.radius);
-
-          setCurrentUser((previous) => {
-            const shouldKeepPendingRadius = Number.isFinite(Number(pendingCurrentRadiusRef.current))
-              && snapshotRadius !== pendingCurrentRadiusRef.current;
-
-            return {
-              ...previous,
-              ...normalizedProfile,
-              radius: shouldKeepPendingRadius ? previous.radius : snapshotRadius,
-            };
-          });
-          setCurrentRadiusState((previousRadius) => {
-            if (Number.isFinite(Number(pendingCurrentRadiusRef.current)) && snapshotRadius !== pendingCurrentRadiusRef.current) {
-              return previousRadius;
-            }
-
-            if (snapshotRadius === pendingCurrentRadiusRef.current) {
-              pendingCurrentRadiusRef.current = null;
-              setRadiusUpdateError('');
-            }
-
-            return snapshotRadius;
-          });
+          setCurrentUser((previous) => ({ ...previous, ...normalizedProfile }));
           setChats(normalizeStoredChats(snapshotData?.chats));
         }, (error) => {
           console.warn('AffairGo profile realtime warning', error);
@@ -2675,7 +2624,7 @@ export const AffairGoProvider = ({ children }) => {
       try {
         const mapLocations = await loadRadiusMapLocations({
           center: observerLocation,
-          radiusKm: currentRadius,
+          radiusKm: getDefaultRadiusKm(),
           excludedUserId: currentUser.id,
         });
 
@@ -2700,9 +2649,10 @@ export const AffairGoProvider = ({ children }) => {
       active = false;
       clearInterval(intervalId);
     };
-  }, [currentRadius, currentUser.id, currentUser.searchActive, mapCenterCoordinates]);
+  }, [currentUser.id, currentUser.searchActive, mapCenterCoordinates]);
 
   const persistCurrentUserPatch = async (patch) => {
+    patch = sanitizeProfileForPersistence(patch);
     const latestCurrentUser = currentUserRef.current;
     const userId = auth.currentUser?.uid || latestCurrentUser.id;
 
@@ -2742,52 +2692,18 @@ export const AffairGoProvider = ({ children }) => {
       console.warn('AffairGo patch save warning', error);
     }
 
-    return {
-      savedToFirestore,
-      savedToProvider,
-    };
+    if (!savedToFirestore && !savedToProvider) {
+      throw new Error('Die Profiländerung konnte nicht gespeichert werden.');
+    }
+
+    return { savedToFirestore, savedToProvider };
   };
 
   const setCurrentRadius = async (value) => {
-    const latestCurrentUser = currentUserRef.current;
-    const previousRadius = normalizeRadiusKm(latestCurrentUser.radius);
-    const nextRadius = normalizeRadiusKm(value, previousRadius);
-
-    if (nextRadius === previousRadius && nextRadius === currentRadius) {
-      setRadiusUpdateError('');
-      return {
-        changed: false,
-        radius: nextRadius,
-        saved: true,
-      };
-    }
-
-    pendingCurrentRadiusRef.current = nextRadius;
+    const nextRadius = normalizeRadiusKm(value, currentRadius);
     setRadiusUpdateError('');
     setCurrentRadiusState(nextRadius);
-    setCurrentUser((previous) => ({ ...previous, radius: nextRadius }));
-
-    const persistResult = await persistCurrentUserPatch({ radius: nextRadius });
-
-    if (!persistResult.savedToFirestore) {
-      pendingCurrentRadiusRef.current = null;
-      setCurrentRadiusState(previousRadius);
-      setCurrentUser((previous) => ({ ...previous, radius: previousRadius }));
-      setRadiusUpdateError('Der neue Suchradius konnte nicht gespeichert werden. Bitte versuche es erneut.');
-
-      return {
-        changed: true,
-        radius: previousRadius,
-        saved: false,
-      };
-    }
-
-    return {
-      changed: true,
-      radius: nextRadius,
-      saved: true,
-      providerSaved: persistResult.savedToProvider,
-    };
+    return { changed: nextRadius !== currentRadius, radius: nextRadius, saved: true };
   };
 
   const updateChatsForUser = async (ownerUserId, payload) => {
@@ -3030,7 +2946,7 @@ export const AffairGoProvider = ({ children }) => {
   };
 
   const visibleProfiles = useMemo(() => {
-    if (!currentUser.searchActive || !hasStoredProfilePhoto(currentUser)) {
+    if (!currentUser.searchActive) {
       return [];
     }
 
@@ -3046,22 +2962,9 @@ export const AffairGoProvider = ({ children }) => {
           ...user,
           online: resolvedOnline,
           matchEligibility,
-          commonPreferenceCount: matchEligibility.commonPreferenceCount,
         };
       })
-      .filter((user) => user.matchEligibility.isEligible)
-      .sort((left, right) => {
-      const commonPreferenceDifference = right.commonPreferenceCount - left.commonPreferenceCount;
-
-      if (commonPreferenceDifference !== 0) {
-        return commonPreferenceDifference;
-      }
-
-      const leftDistance = Number.isFinite(Number(left.distanceKm)) ? Number(left.distanceKm) : Number.MAX_SAFE_INTEGER;
-      const rightDistance = Number.isFinite(Number(right.distanceKm)) ? Number(right.distanceKm) : Number.MAX_SAFE_INTEGER;
-
-      return leftDistance - rightDistance;
-    });
+      .filter((user) => user.searchActive && isAllowedMatchedProfile(currentUser, user) && user.matchEligibility.isEligible);
   }, [currentUser, users]);
 
   const swipeProfiles = useMemo(() => buildSwipeDeckProfiles(visibleProfiles, dismissedProfiles), [dismissedProfiles, visibleProfiles]);
@@ -3200,7 +3103,7 @@ export const AffairGoProvider = ({ children }) => {
 
       const storedProfile = await findStoredProfileByEmail(normalizedEmail);
       if (storedProfile?.id) {
-        await setDoc(doc(db, 'users', storedProfile.id), { forcePasswordChange: true }, { merge: true });
+        await setDoc(doc(db, 'users', storedProfile.id), sanitizeProfileForPersistence({ forcePasswordChange: true }), { merge: true });
       }
 
       return managedResetResult || { handled: false, mode: 'firebase-reset-link' };
@@ -3461,38 +3364,28 @@ export const AffairGoProvider = ({ children }) => {
     }
   };
 
-  const completeOnboarding = async ({ preferences, taboos }) => {
+  const completeOnboarding = async ({ musicDescription, festivalPreferences, festivalNoGos, searchGenders }) => {
     const latestCurrentUser = currentUserRef.current;
+    const patch = sanitizeProfileForPersistence({
+      musicDescription, festivalPreferences, festivalNoGos, searchGenders, onboardingCompleted: true, searchActive: true,
+    });
     const nextUser = {
       ...latestCurrentUser,
-      preferences,
-      taboos,
-      onboardingCompleted: true,
-      searchActive: true,
+      ...patch,
     };
 
-    setCurrentUser(nextUser);
-    console.log('AffairGo SAVE PAYLOAD onboarding', buildDebugProfilePayload(toStoredProfile({
-      ...latestCurrentUser,
-      preferences,
-      taboos,
-      onboardingCompleted: true,
-      searchActive: true,
-    })));
-
-    Promise.all([
-      persistCurrentUserPatch({ preferences, taboos, onboardingCompleted: true, searchActive: true }),
+    await Promise.all([
+      persistCurrentUserPatch(patch),
       deviceLocation ? publishLiveLocation(deviceLocation, nextUser) : Promise.resolve([]),
-    ]).catch((error) => {
-      console.warn('AffairGo onboarding persist warning', error);
-    });
+    ]);
+    setCurrentUser(nextUser);
 
     return nextUser;
   };
 
   const updateCurrentUser = async (patch) => {
     const latestCurrentUser = currentUserRef.current;
-    const nextPatch = { ...patch };
+    const nextPatch = sanitizeProfileForPersistence(patch);
     delete nextPatch.password;
     delete nextPatch.repeatPassword;
     delete nextPatch.forcePasswordChange;
@@ -3510,28 +3403,6 @@ export const AffairGoProvider = ({ children }) => {
       nextPatch.searchGenders = getSearchGenders(nextPatch, latestCurrentUser.searchGenders);
     }
 
-    if ('verifiedMatchesOnly' in nextPatch) {
-      nextPatch.verifiedMatchesOnly = Boolean(nextPatch.verifiedMatchesOnly);
-    }
-
-    if ('radius' in nextPatch) {
-      nextPatch.radius = normalizeRadiusKm(nextPatch.radius, latestCurrentUser.radius);
-      pendingCurrentRadiusRef.current = nextPatch.radius;
-      setRadiusUpdateError('');
-    }
-
-    if ('preferences' in nextPatch) {
-      nextPatch.preferences = normalizeOptionList(nextPatch.preferences, PREFERENCE_OPTIONS, latestCurrentUser.preferences);
-
-      if (hasCompletedPreferenceSetup({ preferences: nextPatch.preferences })) {
-        nextPatch.onboardingCompleted = true;
-      }
-    }
-
-    if ('taboos' in nextPatch) {
-      nextPatch.taboos = normalizeOptionList(nextPatch.taboos, TABOO_OPTIONS, latestCurrentUser.taboos);
-    }
-
     const requestedEmail = typeof nextPatch.email === 'string' ? nextPatch.email.trim().toLowerCase() : null;
     delete nextPatch.email;
 
@@ -3545,27 +3416,13 @@ export const AffairGoProvider = ({ children }) => {
 
     const nextCurrentUser = { ...latestCurrentUser, ...nextPatch };
 
-    setCurrentUser(nextCurrentUser);
-
-    if ('radius' in nextPatch) {
-      setCurrentRadiusState(nextPatch.radius);
-    }
-
-    const [persistResult] = await Promise.all([
+    await Promise.all([
       persistCurrentUserPatch(nextPatch),
       ('searchActive' in nextPatch) && deviceLocation
         ? publishLiveLocation(deviceLocation, nextCurrentUser)
         : Promise.resolve([]),
     ]);
-
-    if ('radius' in nextPatch) {
-      if (!persistResult.savedToFirestore) {
-        pendingCurrentRadiusRef.current = null;
-        setCurrentRadiusState(normalizeRadiusKm(latestCurrentUser.radius));
-        setCurrentUser(latestCurrentUser);
-        setRadiusUpdateError('Der neue Suchradius konnte nicht gespeichert werden. Bitte versuche es erneut.');
-      }
-    }
+    setCurrentUser(nextCurrentUser);
 
     if (requestedEmail !== null) {
       return requestEmailChange(requestedEmail);
@@ -4001,12 +3858,12 @@ export const AffairGoProvider = ({ children }) => {
         grantedAt: approvedIdea.approvedAt,
       };
 
-      await setDoc(submitterRef, {
+      await setDoc(submitterRef, sanitizeProfileForPersistence({
         points: nextPoints,
         rewardLog: [rewardEntry, ...rewardLog],
         premiumTrialActive: false,
         premiumTrialEndsAt: '',
-      }, { merge: true });
+      }), { merge: true });
 
       if (targetIdea.submitterId === (auth.currentUser?.uid || currentUser.id)) {
         setCurrentUser((previous) => ({
@@ -4027,7 +3884,6 @@ export const AffairGoProvider = ({ children }) => {
     const membership = FREE_ACCESS_MEMBERSHIP;
     const nextPatch = {
       membership,
-      verifiedMatchesOnly: Boolean(currentUser.verifiedMatchesOnly),
       premiumTrialActive: false,
       premiumTrialEndsAt: '',
       billingCycle: 'free',
@@ -4054,7 +3910,6 @@ export const AffairGoProvider = ({ children }) => {
 
     const nextPatch = {
       membership: FREE_ACCESS_MEMBERSHIP,
-      verifiedMatchesOnly: Boolean(currentUser.verifiedMatchesOnly),
       premiumTrialActive: false,
       premiumTrialEndsAt: '',
       billingCycle: 'free',
@@ -4184,8 +4039,6 @@ export const AffairGoProvider = ({ children }) => {
     radiusUpdateError,
     pendingVerificationId,
     exploreCities: EXPLORE_CITIES,
-    preferenceOptions: PREFERENCE_OPTIONS,
-    tabooOptions: TABOO_OPTIONS,
     login,
     logout,
     register,
@@ -4223,7 +4076,6 @@ export const AffairGoProvider = ({ children }) => {
     requestLiveLocationAccess,
     setSelectedProfileId,
     setCurrentRadius,
-    getCompatibility,
     getMatchEligibility,
     getProfileTravelSummary,
   };

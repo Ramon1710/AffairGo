@@ -23,9 +23,6 @@ const REPORT_REASONS = [
   { value: 'other', label: 'Sonstiges' },
 ];
 
-const shouldShowPenisSizeField = (gender) => gender === 'männlich' || gender === 'divers' || gender === 'paare';
-const shouldShowBraSizeField = (gender) => gender === 'weiblich' || gender === 'divers' || gender === 'paare';
-
 const formatBirthDetails = (profile) => {
   if (profile?.birthLabel) {
     return profile.birthLabel;
@@ -124,8 +121,6 @@ const buildProfileFactRows = (profile, zodiacLabel) => [
   { label: 'Haarfarbe', value: profile?.hairColor },
   { label: 'Augenfarbe', value: profile?.eyeColor },
   { label: 'Hauttyp', value: profile?.skinType },
-  { label: 'Penisgroesse', value: profile?.penisSize },
-  { label: 'BH-Groesse', value: profile?.braSize },
 ].filter((entry) => hasDisplayValue(entry.value));
 
 const buildSearchFactRows = (profile) => {
@@ -145,7 +140,7 @@ const ProfilScreen = () => {
   const { width } = useWindowDimensions();
   const navigation = useNavigation();
   const route = useRoute();
-  const { currentUser, users, chats, updateCurrentUser, addGalleryItem, logout, preferenceOptions, tabooOptions, getMatchEligibility, changePassword, getProfileTravelSummary, verifyPendingEmail, accessStatusLabel, confirmPendingNickname, exportMyData, requestAccountDeletion, updateProfilePhoto, reportUser, moderationBackendConfigured, moderationAuditTrail, moderationFlags } = useAffairGo();
+  const { currentUser, users, updateCurrentUser, addGalleryItem, logout, changePassword, getProfileTravelSummary, verifyPendingEmail, accessStatusLabel, confirmPendingNickname, exportMyData, requestAccountDeletion, updateProfilePhoto, reportUser, moderationBackendConfigured, moderationAuditTrail, moderationFlags } = useAffairGo();
   const isCompactWeb = Platform.OS === 'web' && width < 768;
   const viewedProfile = useMemo(() => (route.params?.profileId ? users.find((entry) => entry.id === route.params.profileId) : currentUser), [currentUser, route.params?.profileId, users]);
   const isOwnProfile = !route.params?.profileId || route.params.profileId === currentUser.id;
@@ -438,7 +433,6 @@ const ProfilScreen = () => {
     return null;
   }
 
-  const canSeeSensitiveMatchDetails = isOwnProfile || chats.some((chat) => chat.userId === profile?.id && chat.match);
   const moderationProfile = isOwnProfile ? currentUser : profile;
   const travelSummary = getProfileTravelSummary(profile);
   const verificationTone = profile.verificationState === 'expired'
@@ -464,7 +458,6 @@ const ProfilScreen = () => {
   const moderationTone = moderationProfile?.moderationState === 'restricted' ? 'danger' : moderationProfile?.moderationState === 'review' ? 'warning' : 'success';
   const moderationLabel = moderationProfile?.moderationState === 'restricted' ? 'Sicherheitsstatus eingeschränkt' : moderationProfile?.moderationState === 'review' ? 'Moderation prüft' : 'Sicherheitsstatus unauffällig';
   const recentModerationEntries = (moderationAuditTrail || []).slice(0, 5);
-  const viewedProfileMatch = !isOwnProfile && profile ? getMatchEligibility(currentUser, profile) : null;
 
   const profileCompletion = getProfileCompletionState(profile);
   const zodiacLabel = getZodiacLabel(profile);
@@ -488,7 +481,7 @@ const ProfilScreen = () => {
     <AppBackground>
       <ScreenHeader
         title={isOwnProfile ? 'Dein Profil' : profile.nickname}
-        subtitle={isOwnProfile ? 'Persönliche Daten' : `${viewedProfileMatch?.commonPreferenceCount || 0} gemeinsame Vorlieben`}
+        subtitle={isOwnProfile ? 'Persönliche Daten' : 'Musik und gemeinsame Unternehmungen'}
         leftAction={!isOwnProfile ? (
           <Pressable onPress={() => navigation.goBack()}>
             <Ionicons name="arrow-back" size={28} color={affairGoTheme.colors.accentSoft} />
@@ -572,10 +565,6 @@ const ProfilScreen = () => {
                   <View style={styles.visibilityBox}>
                     <Text style={styles.visibilityTitle}>Matchingvoraussetzungen</Text>
                     <Text style={styles.visibilityText}>Du siehst nur Profile, deren Alter und Suchziel zu dir passen. Gleichzeitig bist du auch nur für diese Personen sichtbar.</Text>
-                    <View style={[styles.filterToggleRow, isCompactWeb && styles.filterToggleRowCompact]}>
-                      <Text style={styles.filterToggleText}>Nur verifizierte Matches anzeigen</Text>
-                      <ToggleChip label="Nur verifiziert" active={Boolean(profile.verifiedMatchesOnly)} onPress={() => updateField('verifiedMatchesOnly', !profile.verifiedMatchesOnly)} />
-                    </View>
                     <View style={[styles.filterToggleRow, isCompactWeb && styles.filterToggleRowCompact]}>
                       <Text style={styles.filterToggleText}>Community-Aktivität aggregiert anzeigen</Text>
                       <ToggleChip label={profile.showCommunityActivityStatus === false ? 'Verborgen' : 'Sichtbar'} active={profile.showCommunityActivityStatus !== false} onPress={() => updateField('showCommunityActivityStatus', profile.showCommunityActivityStatus === false)} />
@@ -662,8 +651,6 @@ const ProfilScreen = () => {
                     <View style={[styles.half, isCompactWeb && styles.halfCompact]}><Text style={styles.pickerLabel}>Figur</Text><View style={styles.pickerWrap}><Picker selectedValue={profile.figure} onValueChange={(value) => updateField('figure', value)}>{FIGURE_OPTIONS.map((item) => <Picker.Item key={item} label={item} value={item} color="#111" />)}</Picker></View></View>
                   </View>
                   <AccentButton label="Passwort ändern" variant="secondary" onPress={() => setPasswordModalOpen(true)} style={styles.passwordButton} />
-                  {shouldShowPenisSizeField(profile.gender) ? <FormField label="Penisgröße" value={profile.penisSize} onChangeText={(value) => updateField('penisSize', value)} /> : null}
-                  {shouldShowBraSizeField(profile.gender) ? <FormField label="BH-Größe" value={profile.braSize} onChangeText={(value) => updateField('braSize', value)} /> : null}
                   <View style={[styles.row, isCompactWeb && styles.rowCompact]}>
                     <View style={[styles.half, isCompactWeb && styles.halfCompact]}><Text style={styles.pickerLabel}>Haarfarbe</Text><View style={styles.pickerWrap}><Picker selectedValue={profile.hairColor} onValueChange={(value) => updateField('hairColor', value)}>{HAIR_OPTIONS.map((item) => <Picker.Item key={item} label={item} value={item} color="#111" />)}</Picker></View></View>
                     <View style={[styles.half, isCompactWeb && styles.halfCompact]}><Text style={styles.pickerLabel}>Augenfarbe</Text><View style={styles.pickerWrap}><Picker selectedValue={profile.eyeColor} onValueChange={(value) => updateField('eyeColor', value)}>{EYE_OPTIONS.map((item) => <Picker.Item key={item} label={item} value={item} color="#111" />)}</Picker></View></View>
@@ -733,27 +720,22 @@ const ProfilScreen = () => {
             ) : null}
 
       <GlassCard style={styles.infoCard}>
-        <Text style={styles.groupTitle}>Vorlieben</Text>
-        {canSeeSensitiveMatchDetails ? (
+        {isOwnProfile ? (
           <>
-            <View style={styles.chips}>
-              {preferenceOptions.map((item) => (
-                <View key={item} style={styles.chipItem}>
-                  <ToggleChip label={item} active={profile.preferences.includes(item)} onPress={() => isOwnProfile && toggleListValue('preferences', item)} />
-                </View>
-              ))}
-            </View>
-            <Text style={styles.groupTitle}>Tabus</Text>
-            <View style={styles.chips}>
-              {tabooOptions.map((item) => (
-                <View key={item} style={styles.chipItem}>
-                  <ToggleChip label={item} active={profile.taboos.includes(item)} onPress={() => isOwnProfile && toggleListValue('taboos', item)} />
-                </View>
-              ))}
-            </View>
+            <FormField label="Musik" value={profile.musicDescription || ''} onChangeText={(value) => updateField('musicDescription', value)} hint="Welche Musikrichtungen, Bands und Künstler hörst du gerne?" />
+            <FormField label="Vorlieben" value={profile.festivalPreferences || ''} onChangeText={(value) => updateField('festivalPreferences', value)} hint="Was ist dir bei Festivals, Konzerten und gemeinsamen Unternehmungen wichtig?" />
+            <FormField label="No-Gos" value={profile.festivalNoGos || ''} onChangeText={(value) => updateField('festivalNoGos', value)} hint="Was möchtest du bei gemeinsamen Reisen und Veranstaltungen vermeiden?" />
+            <AccentButton label="Profil speichern" onPress={save} style={styles.saveButton} />
           </>
         ) : (
-          <Text style={styles.copyLine}>Vorlieben und Tabus werden erst sichtbar, wenn zwischen euch ein Match besteht.</Text>
+          <>
+            <Text style={styles.groupTitle}>Musik</Text>
+            <Text style={styles.copyLine}>{profile.musicDescription || 'Keine Angabe'}</Text>
+            <Text style={styles.groupTitle}>Vorlieben</Text>
+            <Text style={styles.copyLine}>{profile.festivalPreferences || 'Keine Angabe'}</Text>
+            <Text style={styles.groupTitle}>No-Gos</Text>
+            <Text style={styles.copyLine}>{profile.festivalNoGos || 'Keine Angabe'}</Text>
+          </>
         )}
       </GlassCard>
 

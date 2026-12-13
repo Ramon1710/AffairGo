@@ -12,6 +12,7 @@ import { useNavigation } from '../naviagtion/SimpleNavigation';
 const {
   formatCommunityRulesVersionLabel,
   getCommunityRoomTypeLabel,
+  getCommunityRoomPresentation,
   normalizeCommunityRoom,
   normalizeCommunityRulesEnvelope,
   parseCommunityRulesEditor,
@@ -323,9 +324,7 @@ const CommunityModerationScreen = () => {
               {openReports.map((report) => {
                 const isCritical = report.priority === 'CRITICAL';
                 const reportRoom = roomMap[report.roomId] || null;
-                const reportRoomLabel = reportRoom?.type === 'EVENT'
-                  ? `${reportRoom.eventTitle || reportRoom.name} • Event-Chat`
-                  : reportRoom?.name || report.roomId || 'whisper-lounge';
+                const reportRoomLabel = getCommunityRoomPresentation(reportRoom || {}, report.roomId).title;
 
                 return (
                   <GlassCard key={report.id} strong style={styles.reportCard}>
@@ -366,7 +365,7 @@ const CommunityModerationScreen = () => {
           <GlassCard strong style={styles.roomAdminCard}>
             <Text style={styles.roomAdminTitle}>Räume verwalten</Text>
             <FormField label="Name" value={roomForm.name} onChangeText={(value) => setRoomForm((previous) => ({ ...previous, name: value }))} />
-            <FormField label="Slug" value={roomForm.slug} onChangeText={(value) => setRoomForm((previous) => ({ ...previous, slug: value.toLowerCase().replace(/\s+/g, '-') }))} />
+            {!roomForm.roomId ? <FormField label="Slug" value={roomForm.slug} onChangeText={(value) => setRoomForm((previous) => ({ ...previous, slug: value.toLowerCase().replace(/\s+/g, '-') }))} /> : null}
             <FormField label="Beschreibung" value={roomForm.description} onChangeText={(value) => setRoomForm((previous) => ({ ...previous, description: value }))} multiline />
             <Text style={styles.roomTypeLabel}>Typ</Text>
             <View style={styles.roomTypeRow}>
@@ -392,9 +391,8 @@ const CommunityModerationScreen = () => {
                 <GlassCard key={room.id} style={styles.roomCard}>
                   <View style={styles.roomRow}>
                     <View style={styles.roomCopy}>
-                      <Text style={styles.roomName}>{room.name}</Text>
+                      <Text style={styles.roomName}>{room.displayName}</Text>
                       <Text style={styles.roomMeta}>{room.region ? `${getCommunityRoomTypeLabel(room.type)} • ${room.region}` : getCommunityRoomTypeLabel(room.type)}</Text>
-                      <Text style={styles.roomMeta}>{room.slug}</Text>
                     </View>
                     <StatusPill label={room.active ? 'Aktiv' : 'Inaktiv'} tone={room.active ? 'success' : 'warning'} />
                   </View>

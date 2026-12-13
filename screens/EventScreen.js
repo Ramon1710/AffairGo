@@ -337,7 +337,7 @@ const EventScreen = () => {
       <Text style={styles.title}>Eigenes Event erstellen</Text>
       <Text style={styles.copy}>Lege private Partys, Afterworks oder Reise-Meetups mit echter Kapazität und Bild an.</Text>
       <>
-          <FormField label="Titel" value={form.title} onChangeText={(value) => setForm((previous) => ({ ...previous, title: value }))} placeholder="Private Swingerparty" />
+          <FormField label="Titel" value={form.title} onChangeText={(value) => setForm((previous) => ({ ...previous, title: value }))} placeholder="Gemeinsamer Konzertbesuch" />
           <Text style={styles.sectionLabel}>Kategorie</Text>
           <View style={styles.travelChipWrap}>
             {EVENT_CATEGORY_OPTIONS.map((category) => (

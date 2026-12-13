@@ -492,7 +492,6 @@ const ExploreScreen = () => {
                 <View style={styles.cardCopy}>
                   <Text style={styles.cardTitle}>{profile.nickname}</Text>
                   <Text style={styles.cardMeta}>{profile.age} Jahre · {profile.figure} · {Math.round(Number(profile.distanceKm) || 0)} km</Text>
-                  <Text style={styles.cardMeta}>{profile.commonPreferenceCount || 0} gemeinsame Vorlieben</Text>
                 </View>
                 <StatusPill label={profile.online ? 'Online' : 'Aktiv'} tone={profile.online ? 'success' : 'default'} />
               </View>
@@ -711,7 +710,7 @@ const ExploreScreen = () => {
             <GlassCard strong style={styles.modalCard}>
               <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <Text style={styles.modalTitle}>{editingDateId ? 'Date bearbeiten' : 'Date erstellen'}</Text>
-                <FormField label="Aktivität oder Wunsch" value={dateForm.title} onChangeText={(value) => setDateForm((previous) => ({ ...previous, title: value }))} hint="Zum Beispiel: Kaffeetrinken, Freitagabend gemeinsam essen gehen, Sexdate" />
+                <FormField label="Aktivität oder Wunsch" value={dateForm.title} onChangeText={(value) => setDateForm((previous) => ({ ...previous, title: value }))} hint="Zum Beispiel: Kaffeetrinken, Konzertbesuch oder ein gemeinsamer Treffpunkt" />
                 <FormField label="Zusätzliche Beschreibung" value={dateForm.description} multiline onChangeText={(value) => setDateForm((previous) => ({ ...previous, description: value }))} hint="Optional" />
                 <FormField label="Ort oder Stadt" value={dateForm.locationQuery} onChangeText={(value) => setDateForm((previous) => ({ ...previous, locationQuery: value }))} hint="Aktuell serverseitig nur für bekannte Städte aus der Matching-Map auflösbar" placeholder="z. B. Köln oder 50667 Köln" />
                 <FormField label="Öffentliche Ortsbezeichnung" value={dateForm.publicPlaceLabel} onChangeText={(value) => setDateForm((previous) => ({ ...previous, publicPlaceLabel: value }))} hint="Optional, zum Beispiel Café oder Club" placeholder="z. B. Café am Rhein" />

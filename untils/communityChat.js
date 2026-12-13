@@ -1,3 +1,4 @@
+const COMMUNITY_ROOM_PRESENTATION = require('../functions/communityRoomPresentation.json');
 const COMMUNITY_ROOM_ID = 'whisper-lounge';
 const COMMUNITY_ROOM_NAME = 'Offener Treffpunkt';
 const COMMUNITY_ROOM_DESCRIPTION = 'Offener Austausch, Kennenlernen und allgemeine Gespräche innerhalb der Night-Whisper-Community.';
@@ -56,16 +57,31 @@ const normalizeCommunityDraft = (value = '') => clampCommunityDraft(value).repla
 
 const getPreparedCommunityText = (value = '') => normalizeCommunityDraft(value).trim();
 
+const getCommunityRoomPresentation = (room = {}, fallbackId = '') => {
+  const id = String(fallbackId || room.id || '');
+  if (Object.prototype.hasOwnProperty.call(COMMUNITY_ROOM_PRESENTATION, id)) {
+    return COMMUNITY_ROOM_PRESENTATION[id];
+  }
+  const slug = String(room.slug || '').trim();
+  const name = String((String(room.type || '').toUpperCase() === 'EVENT' && room.eventTitle) || room.name || '').trim();
+  const title = name && name !== id && name !== slug && !Object.prototype.hasOwnProperty.call(COMMUNITY_ROOM_PRESENTATION, name)
+    ? name
+    : 'Community-Raum';
+  return { title, description: String(room.description || '') };
+};
+
 const normalizeCommunityRoom = (room = {}, fallbackId = '') => {
   const lastMessageAtMs = resolveTimestampMillis(room.lastMessageAt);
   const updatedAtMs = resolveTimestampMillis(room.updatedAt);
   const createdAtMs = resolveTimestampMillis(room.createdAt);
+  const presentation = getCommunityRoomPresentation(room, fallbackId);
 
   return {
-    id: String(room.id || fallbackId || ''),
-    name: String(room.name || ''),
+    id: String(fallbackId || room.id || ''),
+    name: presentation.title,
+    displayName: presentation.title,
     slug: String(room.slug || ''),
-    description: String(room.description || ''),
+    description: presentation.description,
     type: String(room.type || 'GLOBAL').toUpperCase(),
     region: room.region ? String(room.region) : null,
     active: room.active === true,
@@ -1063,6 +1079,7 @@ module.exports = {
   getCommunityMentionMatch,
   getCommunityReactionSummary,
   getCommunityRoomActivityLabel,
+  getCommunityRoomPresentation,
   formatCommunityEventDateLabel,
   getCommunityRoomTypeLabel,
   getCommunityRoomUnreadCount,

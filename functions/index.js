@@ -2,6 +2,7 @@ const admin = require('firebase-admin');
 const { getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { sanitizeProfileForPersistence } = require('./profileSchema');
 const {
   createCancelDateHandler,
   createCreateDateHandler,
@@ -145,6 +146,15 @@ const assertString = (value, fieldName) => {
   return value.trim();
 };
 
+const sanitizeClientProfile = (profile) => {
+  try {
+    return sanitizeProfileForPersistence(profile);
+  } catch (error) {
+    if (error instanceof TypeError) throw new HttpsError('invalid-argument', error.message);
+    throw error;
+  }
+};
+
 const getUserProfileSnapshot = async (uid) => {
   const userRef = getFirestore().collection('users').doc(uid);
   const snapshot = await userRef.get();
@@ -164,6 +174,7 @@ const normalizeOptionalNumber = (value, fallback = null) => {
   const numericValue = Number(value);
   return Number.isFinite(numericValue) ? numericValue : fallback;
 };
+const normalizeMatchingNumber = (value) => value == null || value === '' ? null : normalizeOptionalNumber(value);
 const normalizeStringList = (value) => (Array.isArray(value) ? value.map((entry) => String(entry || '').trim()).filter(Boolean) : []);
 const createChatEntityId = (prefix) => `${prefix}${Date.now()}${Math.random().toString(36).slice(2, 8)}`;
 const buildDirectChatId = (firstUserId = '', secondUserId = '') => `chat_${[firstUserId, secondUserId].filter(Boolean).sort().join('__')}`;
@@ -227,7 +238,7 @@ const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value || {},
 const stripUndefinedEntries = (value = {}) => Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined));
 
 const normalizeProfilePatch = (patch = {}, existingProfile = {}, uid) => {
-  const nextPatch = stripUndefinedEntries({ ...patch });
+  const nextPatch = sanitizeClientProfile(stripUndefinedEntries({ ...patch }));
   delete nextPatch.password;
   delete nextPatch.repeatPassword;
   delete nextPatch.id;
@@ -240,19 +251,23 @@ const normalizeProfilePatch = (patch = {}, existingProfile = {}, uid) => {
     nextPatch.nickname = normalizeOptionalString(nextPatch.nickname);
   }
 
-  ['firstName', 'lastName', 'birthDay', 'birthLabel', 'gender', 'height', 'figure', 'penisSize', 'braSize', 'hairColor', 'eyeColor', 'skinType', 'city', 'pendingNickname', 'privacyConsentAcceptedAt', 'ageVerificationStatus', 'ageVerificationProvider', 'ageVerificationReferenceId', 'ageVerificationCheckedAt', 'moderationState', 'moderationLastCheckedAt', 'moderationRateLimitUntil', 'accountDeletionRequestedAt', 'dataExportRequestedAt', 'premiumTrialEndsAt', 'billingCycle', 'planPriceLabel', 'joinedLabel'].forEach((key) => {
+  ['firstName', 'lastName', 'birthDay', 'birthLabel', 'gender', 'height', 'figure', 'hairColor', 'eyeColor', 'skinType', 'city', 'pendingNickname', 'privacyConsentAcceptedAt', 'ageVerificationStatus', 'ageVerificationProvider', 'ageVerificationReferenceId', 'ageVerificationCheckedAt', 'moderationState', 'moderationLastCheckedAt', 'moderationRateLimitUntil', 'accountDeletionRequestedAt', 'dataExportRequestedAt', 'premiumTrialEndsAt', 'billingCycle', 'planPriceLabel', 'joinedLabel'].forEach((key) => {
     if (hasOwn(nextPatch, key)) {
       nextPatch[key] = normalizeOptionalString(nextPatch[key]);
     }
   });
 
-  ['birthMonth', 'birthYear', 'age', 'profilePhotoAgeMonths', 'searchAgeMin', 'searchAgeMax', 'radius', 'points'].forEach((key) => {
+  ['birthMonth', 'birthYear', 'profilePhotoAgeMonths', 'points'].forEach((key) => {
     if (hasOwn(nextPatch, key)) {
       nextPatch[key] = normalizeOptionalNumber(nextPatch[key], existingProfile[key] ?? null);
     }
   });
 
-  ['ageVerified', 'verified', 'emailVerified', 'onboardingCompleted', 'searchActive', 'showCommunityActivityStatus', 'verifiedMatchesOnly', 'premiumTrialActive', 'goldDiscountPackage', 'privacyConsentAccepted'].forEach((key) => {
+  ['age', 'searchAgeMin', 'searchAgeMax'].forEach((key) => {
+    if (hasOwn(nextPatch, key)) nextPatch[key] = normalizeMatchingNumber(nextPatch[key]);
+  });
+
+  ['ageVerified', 'verified', 'emailVerified', 'onboardingCompleted', 'searchActive', 'showCommunityActivityStatus', 'premiumTrialActive', 'goldDiscountPackage', 'privacyConsentAccepted'].forEach((key) => {
     if (hasOwn(nextPatch, key)) {
       nextPatch[key] = Boolean(nextPatch[key]);
     }
@@ -270,7 +285,7 @@ const normalizeProfilePatch = (patch = {}, existingProfile = {}, uid) => {
     nextPatch.longitude = nextPatch.longitude == null ? null : normalizeOptionalNumber(nextPatch.longitude, null);
   }
 
-  ['preferences', 'taboos', 'dismissedProfileIds', 'searchGenders', 'moderationFlags', 'galleryImages'].forEach((key) => {
+  ['dismissedProfileIds', 'searchGenders', 'moderationFlags', 'galleryImages'].forEach((key) => {
     if (hasOwn(nextPatch, key)) {
       nextPatch[key] = normalizeStringList(nextPatch[key]);
     }
@@ -318,7 +333,6 @@ const normalizeProfilePatch = (patch = {}, existingProfile = {}, uid) => {
     normalizeOptionalString(mergedProfile.firstName)
     && normalizeOptionalString(mergedProfile.lastName)
     && normalizeOptionalString(mergedProfile.gender)
-    && normalizeOptionalString(mergedProfile.height)
     && normalizeOptionalString(mergedProfile.figure)
     && normalizeOptionalString(mergedProfile.profilePhotoUrl || mergedProfile.profileImageUri)
   );
@@ -353,20 +367,19 @@ exports.finalizeRegistrationProfile = onCall({
     birthMonth: normalizeOptionalNumber(profile.birthMonth, 0),
     birthYear: normalizeOptionalNumber(profile.birthYear, ''),
     birthLabel: normalizeOptionalString(profile.birthLabel),
-    age: normalizeOptionalNumber(profile.age, 18),
+    age: normalizeMatchingNumber(profile.age),
     gender: normalizeOptionalString(profile.gender),
     height: normalizeOptionalString(profile.height),
     figure: normalizeOptionalString(profile.figure),
-    penisSize: normalizeOptionalString(profile.penisSize),
-    braSize: normalizeOptionalString(profile.braSize),
     hairColor: normalizeOptionalString(profile.hairColor),
     eyeColor: normalizeOptionalString(profile.eyeColor),
     skinType: normalizeOptionalString(profile.skinType),
     city: normalizeOptionalString(profile.city),
-    preferences: normalizeStringList(profile.preferences),
-    taboos: normalizeStringList(profile.taboos),
+    musicDescription: normalizeOptionalString(profile.musicDescription),
+    festivalPreferences: normalizeOptionalString(profile.festivalPreferences),
+    festivalNoGos: normalizeOptionalString(profile.festivalNoGos),
     dismissedProfileIds: normalizeStringList(profile.dismissedProfileIds),
-    searchGenders: normalizeStringList(profile.searchGenders),
+    searchGenders: profile.searchGenders ?? [],
     travelPlans: normalizeTravelPlans(profile.travelPlans),
     verified: Boolean(profile.verified),
     emailVerified: Boolean(profile.emailVerified),
@@ -387,12 +400,10 @@ exports.finalizeRegistrationProfile = onCall({
     privacyConsentAccepted: Boolean(profile.privacyConsentAccepted),
     privacyConsentAcceptedAt: normalizeOptionalString(profile.privacyConsentAcceptedAt),
     onboardingCompleted: Boolean(profile.onboardingCompleted),
-    searchAgeMin: normalizeOptionalNumber(profile.searchAgeMin, 25),
-    searchAgeMax: normalizeOptionalNumber(profile.searchAgeMax, 55),
-    radius: normalizeOptionalNumber(profile.radius, 25),
+    searchAgeMin: normalizeMatchingNumber(profile.searchAgeMin),
+    searchAgeMax: normalizeMatchingNumber(profile.searchAgeMax),
     searchActive: Boolean(profile.searchActive),
     showCommunityActivityStatus: profile.showCommunityActivityStatus !== false,
-    verifiedMatchesOnly: Boolean(profile.verifiedMatchesOnly),
     online: profile.online !== false,
     points: normalizeOptionalNumber(profile.points, 0),
     rewardLog: Array.isArray(profile.rewardLog) ? profile.rewardLog : [],
@@ -414,7 +425,6 @@ exports.finalizeRegistrationProfile = onCall({
       normalizeOptionalString(profile.firstName)
       && normalizeOptionalString(profile.lastName)
       && normalizeOptionalString(profile.gender)
-      && normalizeOptionalString(profile.height)
       && normalizeOptionalString(profile.figure)
       && normalizeOptionalString(profile.profilePhotoUrl || profile.profileImageUri)
     ),
@@ -425,7 +435,7 @@ exports.finalizeRegistrationProfile = onCall({
     storedProfile.createdAt = FieldValue.serverTimestamp();
   }
 
-  await userRef.set(storedProfile, { merge: true });
+  await userRef.set(sanitizeClientProfile(storedProfile), { merge: true });
 
   return {
     saved: true,
@@ -516,7 +526,7 @@ exports.syncPeerChatState = onCall({
       throw new HttpsError('invalid-argument', 'Unbekannte Peer-Chat-Aktion.');
     }
 
-    transaction.set(targetUserRef, { chats: nextChats }, { merge: true });
+    transaction.set(targetUserRef, sanitizeProfileForPersistence({ chats: nextChats }), { merge: true });
   });
 
   return {

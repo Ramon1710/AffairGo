@@ -1,4 +1,5 @@
 const { HttpsError } = require('firebase-functions/v2/https');
+const COMMUNITY_ROOM_PRESENTATION = require('./communityRoomPresentation.json');
 const {
   COMMUNITY_RULE_ACCEPTANCES_COLLECTION,
   COMMUNITY_RULES_CONFIG_DOC_PATH,
@@ -123,9 +124,9 @@ const DEFAULT_COMMUNITY_ROOMS = Object.freeze([
   DEFAULT_COMMUNITY_ROOM,
   {
     id: 'kennenlernen-und-flirten',
-    name: 'Kennenlernen und Flirten',
+    name: COMMUNITY_ROOM_PRESENTATION['kennenlernen-und-flirten'].title,
     slug: 'kennenlernen-und-flirten',
-    description: 'Lerne andere Community-Mitglieder kennen und tausche dich unverbindlich mit ihnen aus.',
+    description: COMMUNITY_ROOM_PRESENTATION['kennenlernen-und-flirten'].description,
     type: COMMUNITY_ROOM_TYPES.GLOBAL,
     region: null,
     active: true,
@@ -133,9 +134,9 @@ const DEFAULT_COMMUNITY_ROOMS = Object.freeze([
   },
   {
     id: 'swinger-und-paare',
-    name: 'Swinger und Paare',
+    name: COMMUNITY_ROOM_PRESENTATION['swinger-und-paare'].title,
     slug: 'swinger-und-paare',
-    description: 'Austausch für Paare, Singles und Menschen mit Interesse an der Swinger-Szene.',
+    description: COMMUNITY_ROOM_PRESENTATION['swinger-und-paare'].description,
     type: COMMUNITY_ROOM_TYPES.GLOBAL,
     region: null,
     active: true,
@@ -143,9 +144,9 @@ const DEFAULT_COMMUNITY_ROOMS = Object.freeze([
   },
   {
     id: 'sex-und-fantasien',
-    name: 'Sex und Fantasien',
+    name: COMMUNITY_ROOM_PRESENTATION['sex-und-fantasien'].title,
     slug: 'sex-und-fantasien',
-    description: 'Offener 18+-Austausch über Wünsche, Erfahrungen und Fantasien. Respekt und gegenseitiges Einvernehmen sind verpflichtend.',
+    description: COMMUNITY_ROOM_PRESENTATION['sex-und-fantasien'].description,
     type: COMMUNITY_ROOM_TYPES.GLOBAL,
     region: null,
     active: true,

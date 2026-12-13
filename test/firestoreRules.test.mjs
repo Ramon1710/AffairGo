@@ -4,7 +4,7 @@ import {
     assertSucceeds,
     initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, limit, orderBy, query, setDoc, where } from 'firebase/firestore';
+import { collection, deleteField, doc, getDoc, getDocs, limit, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test, { after, before, beforeEach } from 'node:test';
@@ -270,6 +270,21 @@ const anon = () => {
 
   return firestoreCache.get('__anon__');
 };
+
+test('Profilregeln verhindern neue Legacy-Werte und erlauben unveränderte Altdaten', async () => {
+  const legacy = { preferences: ['alt'], searchGenders: ['weiblich', 'paare'] };
+  await withAdminDb(async (db) => setDoc(doc(db, 'users', 'alice'), legacy));
+  const alice = doc(authed('alice'), 'users', 'alice');
+  await assertSucceeds(updateDoc(alice, { musicDescription: 'Musik' }));
+  await assertFails(updateDoc(alice, { preferences: ['neu'] }));
+  await assertFails(updateDoc(alice, { penisSize: 'neu' }));
+  await assertFails(updateDoc(alice, { searchGenders: ['divers', 'paare'] }));
+  await assertSucceeds(updateDoc(alice, { searchGenders: ['weiblich'], preferences: deleteField() }));
+  const fresh = doc(authed('new-user'), 'users', 'new-user');
+  await assertFails(setDoc(fresh, { taboos: ['alt'] }));
+  await assertFails(setDoc(fresh, { searchGenders: ['couple'] }));
+  await assertSucceeds(setDoc(fresh, { searchGenders: ['weiblich', 'divers'] }));
+});
 
 // Exakt die Query aus screens/CommunityScreen.js
 const roomsQuery = (db) => query(collection(db, 'communityRooms'), where('active', '==', true));
