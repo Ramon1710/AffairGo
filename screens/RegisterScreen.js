@@ -3,9 +3,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AccentButton, AppBackground, FormField, GlassCard, ScreenHeader, ToggleChip } from '../components/AffairGoUI';
-import NightWhisperLogo from '../components/NightWhisperLogo';
+import BrandLogo from '../components/branding/BrandLogo';
 import { Ionicons } from '../components/SimpleIcons';
 import { affairGoTheme } from '../constants/affairGoTheme';
+import brand from '../constants/brand.json';
 import { useAffairGo } from '../context/AffairGoContext';
 import { EYE_OPTIONS, FIGURE_OPTIONS, GENDER_OPTIONS, HAIR_OPTIONS, MONTH_OPTIONS, SKIN_OPTIONS } from '../data/mockData';
 import { useNavigation } from '../naviagtion/SimpleNavigation';
@@ -296,8 +297,8 @@ const RegisterScreen = () => {
   return (
     <AppBackground>
       <ScreenHeader
-        brand={<NightWhisperLogo height={Platform.OS === 'web' ? 40 : 34} />}
-        title="Sign Up To Night-Whisper"
+        brand={<BrandLogo height={Platform.OS === 'web' ? 40 : 34} />}
+        title={`Registrieren bei ${brand.name}`}
         subtitle="Geburtsdatum, Profilbild und Profildaten"
         leftAction={
           <Pressable onPress={() => navigation.goBack()}>
@@ -307,7 +308,7 @@ const RegisterScreen = () => {
       />
 
       <View style={styles.logoWrap}>
-        <NightWhisperLogo height={Platform.OS === 'web' ? 56 : 46} />
+        <BrandLogo height={Platform.OS === 'web' ? 56 : 46} />
       </View>
 
       <GlassCard strong style={styles.card}>
@@ -362,7 +363,7 @@ const RegisterScreen = () => {
           <View style={styles.year}><Text style={styles.pickerLabel}>Jahr</Text><View style={styles.pickerWrap}><Picker selectedValue={form.birthYear} onValueChange={(value) => updateField('birthYear', value)} dropdownIconColor={affairGoTheme.colors.text}>{yearOptions.map((year) => <Picker.Item key={year} label={String(year)} value={year} color="#111" />)}</Picker></View></View>
         </View>
         <Text style={styles.birthLabel}>{birthLabel}</Text>
-        <Text style={styles.birthHint}>Für die Registrierung wird dein Alter direkt aus dem Geburtsdatum berechnet. Night-Whisper ist nur ab 18 Jahren verfügbar.</Text>
+        <Text style={styles.birthHint}>Für die Registrierung wird dein Alter direkt aus dem Geburtsdatum berechnet. {brand.name} ist nur ab 18 Jahren verfügbar.</Text>
 
         <View style={styles.row}>
           <View style={styles.half}><FormField label="Körpergröße" value={form.height} onChangeText={(value) => updateField('height', value)} placeholder="1,75 m" /></View>

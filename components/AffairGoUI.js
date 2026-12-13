@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ImageBackground, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { affairGoTheme } from '../constants/affairGoTheme';
 import { useCurrentRoute } from '../naviagtion/SimpleNavigation';
@@ -10,8 +10,6 @@ import {
     isDesktopMainNavigation,
 } from '../untils/mainNavigation';
 import { Ionicons } from './SimpleIcons';
-
-export const backgroundSource = require('../assets/login-bg.png');
 
 export const AppBackground = ({ children, scroll = true, contentContainerStyle, style, scrollViewRef }) => {
   const insets = useSafeAreaInsets();
@@ -92,10 +90,9 @@ export const AppBackground = ({ children, scroll = true, contentContainerStyle, 
   );
 
   return (
-    <ImageBackground source={backgroundSource} resizeMode="cover" style={styles.background}>
-      <View style={styles.scrim} />
+    <View style={styles.background}>
       {content}
-    </ImageBackground>
+    </View>
   );
 };
 
@@ -216,10 +213,6 @@ const styles = StyleSheet.create({
     backgroundColor: affairGoTheme.colors.background,
     minHeight: Platform.OS === 'web' ? '100vh' : undefined,
     overflow: 'hidden',
-  },
-  scrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: affairGoTheme.colors.overlay,
   },
   scrollView: {
     flex: 1,

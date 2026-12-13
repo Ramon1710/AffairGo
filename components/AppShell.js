@@ -1,16 +1,17 @@
-import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { affairGoTheme } from '../constants/affairGoTheme';
 import { Ionicons } from './SimpleIcons';
 
 export const palette = {
-  background: '#130105',
-  panel: 'rgba(92, 29, 47, 0.72)',
-  panelStrong: 'rgba(59, 11, 21, 0.86)',
-  line: 'rgba(255, 220, 220, 0.24)',
-  text: '#f6dfdd',
-  muted: '#d0b3b7',
-  accent: '#ff4d4d',
-  accentSoft: '#ff855f',
+  background: affairGoTheme.colors.background,
+  panel: affairGoTheme.colors.card,
+  panelStrong: affairGoTheme.colors.cardStrong,
+  line: affairGoTheme.colors.line,
+  text: affairGoTheme.colors.text,
+  muted: affairGoTheme.colors.textMuted,
+  accent: affairGoTheme.colors.accent,
+  accentSoft: affairGoTheme.colors.accentSoft,
   access: '#f2c76d',
   blue: '#45a7e8',
   trip: '#f2c94c',
@@ -24,14 +25,14 @@ export const AppScreen = ({ children, scroll = true, contentContainerStyle, foot
   );
 
   return (
-    <ImageBackground source={require('../assets/login-bg.png')} resizeMode="cover" style={styles.background}>
+    <View style={styles.background}>
       <View style={styles.overlay}>
         <SafeAreaView style={styles.safeArea}>
           {body}
           {footer}
         </SafeAreaView>
       </View>
-    </ImageBackground>
+    </View>
   );
 };
 
@@ -115,7 +116,7 @@ const styles = StyleSheet.create({
   background: { flex: 1, backgroundColor: palette.background },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(14, 1, 5, 0.55)',
+    backgroundColor: palette.background,
   },
   safeArea: { flex: 1 },
   scrollContent: { paddingHorizontal: 20, paddingBottom: 40, gap: 18 },

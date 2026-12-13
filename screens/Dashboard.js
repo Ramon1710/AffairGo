@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { AccentButton, AppBackground, EmptyState, GlassCard, InlineStat, ScreenHeader, StatusPill } from '../components/AffairGoUI';
-import NightWhisperLogo from '../components/NightWhisperLogo';
+import BrandLogo from '../components/branding/BrandLogo';
 import { Ionicons } from '../components/SimpleIcons';
 import { accessColors, affairGoTheme } from '../constants/affairGoTheme';
 import { useAffairGo } from '../context/AffairGoContext';
@@ -96,7 +96,7 @@ const Dashboard = () => {
   return (
     <AppBackground>
       <ScreenHeader
-        brand={<NightWhisperLogo height={Platform.OS === 'web' ? 42 : 34} />}
+        brand={<BrandLogo height={Platform.OS === 'web' ? 42 : 34} />}
         title="Aktuelles"
         subtitle={currentUser.nickname || 'Mitglied'}
         rightAction={

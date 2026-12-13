@@ -6,7 +6,7 @@ import { affairGoTheme } from '../constants/affairGoTheme';
 import { useAffairGo } from '../context/AffairGoContext';
 import { db } from '../firebase';
 import { useCurrentRoute, useNavigation } from '../naviagtion/SimpleNavigation';
-import NightWhisperLogo from './NightWhisperLogo';
+import BrandLogo from './branding/BrandLogo';
 import { Ionicons } from './SimpleIcons';
 
 const {
@@ -160,7 +160,7 @@ const MainBottomNavigation = () => {
               style={styles.desktopLogoWrap}
               testID="main-nav-logo"
             >
-              <NightWhisperLogo height={isCompactDesktop ? 34 : 38} />
+              <BrandLogo height={isCompactDesktop ? 34 : 38} />
             </Pressable>
           ) : null}
 

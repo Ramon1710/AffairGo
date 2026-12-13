@@ -1,6 +1,7 @@
 import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { AccentButton, AppBackground, BulletRow, GlassCard, InfoBanner, InlineStat, SectionTitle, StatusPill } from '../components/AffairGoUI';
-import NightWhisperLogo from '../components/NightWhisperLogo';
+import BrandLogo from '../components/branding/BrandLogo';
+import brand from '../constants/brand.json';
 import { Ionicons } from '../components/SimpleIcons';
 import { accessColors, affairGoTheme } from '../constants/affairGoTheme';
 import { useAffairGo } from '../context/AffairGoContext';
@@ -17,15 +18,14 @@ const LandingScreen = () => {
     <AppBackground contentContainerStyle={styles.content}>
       <View style={[styles.hero, Platform.OS === 'web' && !isCompactWeb && styles.heroWeb]}>
         <View style={styles.heroCopy}>
-          <NightWhisperLogo height={Platform.OS === 'web' ? (isCompactWeb ? 40 : 58) : 42} style={styles.logo} />
+          <BrandLogo height={Platform.OS === 'web' ? (isCompactWeb ? 40 : 58) : 42} style={styles.logo} />
           <View style={styles.badge}>
-            <Ionicons name="heart" size={18} color={affairGoTheme.colors.accent} />
-            <Text style={styles.badgeText}>Night Whisper</Text>
+            <Ionicons name="musical-notes" size={18} color={affairGoTheme.colors.accent} />
+            <Text style={styles.badgeText}>{brand.name}</Text>
           </View>
-          <Text style={styles.domainText}>night-whisper.com</Text>
-          <Text style={styles.heroTitle}>Night-Whisper verbindet diskret, stilvoll und direkt in deiner Stadt.</Text>
+          <Text style={styles.heroTitle}>{brand.claim}</Text>
           <Text style={styles.heroText}>
-            Erstelle dein Profil, entdecke passende Kontakte, nutze die Matching Map und starte Gespräche direkt in der App.
+            Finde Menschen, die deine Musik feiern – für Konzerte, Festivals und gemeinsame Reisen.
           </Text>
           <View style={[styles.heroActions, isCompactWeb && styles.heroActionsCompact]}>
             <AccentButton
@@ -64,7 +64,7 @@ const LandingScreen = () => {
         </GlassCard>
       </View>
 
-      <SectionTitle title="Funktionen" aside="Night-Whisper" />
+      <SectionTitle title="Funktionen" aside={brand.name} />
       <View style={[styles.sectionGrid, Platform.OS === 'web' && !isCompactWeb && styles.sectionGridWeb]}>
         {WEBSITE_SECTIONS.map((section) => (
           <GlassCard key={section.title} style={[styles.sectionCard, isCompactWeb && styles.sectionCardCompact]}>
@@ -80,7 +80,7 @@ const LandingScreen = () => {
       <GlassCard strong style={styles.freeAccessCard}>
         <Text style={styles.cardTitle}>Beitreten und direkt loslegen</Text>
         <Text style={styles.modalText}>Bis Anfang 2027 bleiben Registrierung, Login und die aktuellen App-Funktionen frei zugänglich.</Text>
-        <Text style={styles.setupHint}>So kannst du Night-Whisper ohne Hürden kennenlernen, Kontakte aufbauen und die Plattform sofort nutzen.</Text>
+        <Text style={styles.setupHint}>So kannst du {brand.name} ohne Hürden kennenlernen, Kontakte aufbauen und die Plattform sofort nutzen.</Text>
         <AccentButton label={isAuthenticated ? 'Zum Dashboard' : 'Login'} onPress={() => navigation.navigate(isAuthenticated ? 'Dashboard' : 'Login')} style={styles.planButton} />
       </GlassCard>
 
@@ -96,7 +96,7 @@ const LandingScreen = () => {
 
       <InfoBanner
         title="Diskret und klar"
-        detail="Night-Whisper kombiniert ein reduziertes Design mit klaren Profilen, Matching Map, Chat und Sicherheitsfunktionen für einen ruhigen, direkten Einstieg."
+        detail={`${brand.name} verbindet Profile, Matching Map, Chat und Sicherheitsfunktionen für einen direkten Einstieg.`}
         style={styles.demoBanner}
       />
     </AppBackground>

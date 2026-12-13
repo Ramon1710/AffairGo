@@ -1,0 +1,16 @@
+{
+  "name": "LautVerbunden",
+  "claim": "Gemeinsam hin. Gemeinsam laut.",
+  "colors": {
+    "background": "#0B0D12",
+    "card": "#171A22",
+    "secondary": "#20242E",
+    "text": "#F5F7FA",
+    "textMuted": "#A9AFBD",
+    "line": "#2D3340",
+    "magenta": "#FF2D68",
+    "orange": "#FF6A22",
+    "cyan": "#15C7D9",
+    "violet": "#7A18D6"
+  }
+}

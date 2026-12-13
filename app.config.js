@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { expo } = require('./app.json');
+const brand = require('./constants/brand.json');
 
 const readEnvFileValue = (key, fileName) => {
   const filePath = path.join(__dirname, fileName);
@@ -35,6 +36,8 @@ const stadiaApiKey = resolveEnvValue('EXPO_PUBLIC_STADIA_API_KEY');
 
 module.exports = () => ({
   ...expo,
+  name: brand.name,
+  description: 'Finde Menschen für Konzerte, Festivals und gemeinsame Reisen.',
   extra: {
     ...expo.extra,
     stadiaApiKey,

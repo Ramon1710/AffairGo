@@ -1,46 +1,48 @@
 {
   "expo": {
-    "name": "Night-Whisper",
+    "name": "LautVerbunden",
     "slug": "night-whisper",
     "scheme": "nightwhisper",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/branding/ICON_Night_Whisper.png",
+    "icon": "./assets/branding/lautverbunden/app-icon.png",
     "platforms": ["ios", "android", "web"],
     "splash": {
-      "image": "./assets/splash.png",
+      "image": "./assets/branding/lautverbunden/splash-logo.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#0B0D12"
     },
     "updates": {
       "fallbackToCacheTimeout": 0
     },
     "assetBundlePatterns": ["**/*"],
     "ios": {
-      "icon": "./assets/branding/ICON_Night_Whisper.png",
+      "icon": "./assets/branding/lautverbunden/app-icon.png",
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "Night-Whisper nutzt die Kamera fuer Alterspruefung und optionale Bildauswahl.",
-        "NSLocationWhenInUseUsageDescription": "Night-Whisper nutzt deinen Standort, um reale Treffer und Live-Entfernungen auf der Matching Map anzuzeigen."
+        "NSCameraUsageDescription": "LautVerbunden nutzt die Kamera fuer Alterspruefung und optionale Bildauswahl.",
+        "NSLocationWhenInUseUsageDescription": "LautVerbunden nutzt deinen Standort, um Treffer und Entfernungen auf der Matching Map anzuzeigen."
       }
     },
     "android": {
       "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "CAMERA"],
       "adaptiveIcon": {
-        "foregroundImage": "./assets/branding/ICON_Night_Whisper-foreground.png",
-        "backgroundColor": "#080B1E"
+        "foregroundImage": "./assets/branding/lautverbunden/adaptive-icon.png",
+        "backgroundColor": "#0B0D12"
       }
     },
     "plugins": [
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Night-Whisper nutzt deinen Standort, um reale Treffer und Live-Entfernungen auf der Matching Map anzuzeigen."
+          "locationWhenInUsePermission": "LautVerbunden nutzt deinen Standort, um Treffer und Entfernungen auf der Matching Map anzuzeigen."
         }
       ]
     ],
     "web": {
-      "favicon": "./assets/branding/ICON_Night_Whisper.png"
+      "favicon": "./assets/branding/lautverbunden/favicon.png",
+      "themeColor": "#0B0D12",
+      "backgroundColor": "#0B0D12"
     },
     "extra": {
       "websiteUrl": "https://night-whisper.com",

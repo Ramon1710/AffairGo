@@ -11,7 +11,7 @@ test('Hauptnavigation rendert mobil unten und auf Desktop oben mit derselben Rou
   assert.match(source, /const isCompactDesktop = isDesktop && width < 1100/);
   assert.match(source, /const isWideDesktop = isDesktop && width >= 1280/);
   assert.match(source, /styles\.overlayDesktop/);
-  assert.match(source, /<NightWhisperLogo height=\{isCompactDesktop \? 34 : 38\} \/>/);
+  assert.match(source, /<BrandLogo height=\{isCompactDesktop \? 34 : 38\} \/>/);
   assert.match(navSource, /main-nav-aktuelles/);
   assert.match(navSource, /main-nav-kennenlernen/);
   assert.match(navSource, /main-nav-matching-map/);
@@ -80,13 +80,13 @@ test('Clientseitige Profilspeicherung entfernt Adminfelder aus schreibbaren Payl
   assert.match(contextSource, /delete sanitized\.role;/u);
 });
 
-test('App-Konfiguration verwendet das hochgeladene ICON_Night_Whisper und eine getrennte Android-Foreground-Datei', () => {
+test('App-Konfiguration verwendet LautVerbunden-Icons und eine getrennte Android-Foreground-Datei', () => {
   const appJson = fs.readFileSync('/workspaces/AffairGo/app.json', 'utf8');
 
-  assert.match(appJson, /"icon": "\.\/assets\/branding\/ICON_Night_Whisper\.png"/u);
-  assert.match(appJson, /"foregroundImage": "\.\/assets\/branding\/ICON_Night_Whisper-foreground\.png"/u);
-  assert.match(appJson, /"favicon": "\.\/assets\/branding\/ICON_Night_Whisper\.png"/u);
-  assert.match(appJson, /"ios": \{[\s\S]*"icon": "\.\/assets\/branding\/ICON_Night_Whisper\.png"/u);
+  assert.match(appJson, /"icon": "\.\/assets\/branding\/lautverbunden\/app-icon\.png"/u);
+  assert.match(appJson, /"foregroundImage": "\.\/assets\/branding\/lautverbunden\/adaptive-icon\.png"/u);
+  assert.match(appJson, /"favicon": "\.\/assets\/branding\/lautverbunden\/favicon\.png"/u);
+  assert.match(appJson, /"ios": \{[\s\S]*"icon": "\.\/assets\/branding\/lautverbunden\/app-icon\.png"/u);
 });
 
 test('Community-Navigation fängt Renderfehler mit einer bestehenden Fallback-Ansicht ab', () => {

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AccentButton, AppBackground, FormField, GlassCard, ScreenHeader } from '../components/AffairGoUI';
-import NightWhisperLogo from '../components/NightWhisperLogo';
+import BrandLogo from '../components/branding/BrandLogo';
 import { Ionicons } from '../components/SimpleIcons';
 import { affairGoTheme } from '../constants/affairGoTheme';
+import brand from '../constants/brand.json';
 import { useAffairGo } from '../context/AffairGoContext';
 import { useNavigation, useRoute } from '../naviagtion/SimpleNavigation';
 
@@ -130,9 +131,9 @@ const LoginScreen = () => {
   return (
     <AppBackground contentContainerStyle={styles.content}>
       <ScreenHeader
-        brand={<NightWhisperLogo height={Platform.OS === 'web' ? 40 : 34} />}
-        title="Log In To Night-Whisper"
-        subtitle="night-whisper.com"
+        brand={<BrandLogo height={Platform.OS === 'web' ? 40 : 34} />}
+        title={`Anmelden bei ${brand.name}`}
+        subtitle={brand.claim}
         leftAction={
           <Pressable onPress={() => navigation.navigate('Landing')}>
             <Ionicons name="arrow-back" size={28} color={affairGoTheme.colors.accent} />
@@ -146,7 +147,7 @@ const LoginScreen = () => {
       />
 
       <View style={styles.logoWrap}>
-        <NightWhisperLogo height={Platform.OS === 'web' ? 56 : 46} />
+        <BrandLogo height={Platform.OS === 'web' ? 56 : 46} />
       </View>
 
       <GlassCard strong style={styles.card}>
